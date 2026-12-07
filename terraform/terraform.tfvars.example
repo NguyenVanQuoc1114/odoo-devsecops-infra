@@ -1,0 +1,7 @@
+aws_region          = "ap-southeast-2"
+project_name        = "odoo-devsecops-g14"
+vpc_cidr            = "10.0.0.0/16"
+public_subnet_cidr  = "10.0.14.0/24"
+private_subnet_cidr = "10.0.114.0/24"
+availability_zone   = "ap-southeast-2a"
+enable_default_sg   = true
