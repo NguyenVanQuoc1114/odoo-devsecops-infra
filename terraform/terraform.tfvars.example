@@ -5,3 +5,17 @@ public_subnet_cidr  = "10.0.14.0/24"
 private_subnet_cidr = "10.0.114.0/24"
 availability_zone   = "ap-southeast-2a"
 enable_default_sg   = true
+
+# Controller EC2
+controller_ami_id        = "ami-053ba1bd74519b67b"
+controller_instance_type = "m7i-flex.large"
+controller_key_name      = "your-ec2-keypair"
+controller_volume_size   = 50
+
+# CI/CD EC2 (Jenkins + SonarQube) & AWS ECR
+enable_cicd_instance = true
+cicd_instance_type   = "t3.large"
+cicd_volume_size     = 50
+cicd_allowed_cidr    = "0.0.0.0/0"
+ecr_repository_name  = "odoo-app"
+ecr_max_image_count  = 15
