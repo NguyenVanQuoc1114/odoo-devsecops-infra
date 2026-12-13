@@ -26,3 +26,15 @@ resource "aws_instance" "cicd" {
     Role = "cicd"
   }
 }
+
+resource "aws_eip" "cicd" {
+  count = var.enable_eip ? 1 : 0
+
+  domain   = "vpc"
+  instance = aws_instance.cicd.id
+
+  tags = {
+    Name = "${var.project_name}-cicd-eip"
+    Role = "cicd"
+  }
+}

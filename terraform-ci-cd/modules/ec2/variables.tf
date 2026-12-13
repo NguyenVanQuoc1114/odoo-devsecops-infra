@@ -37,3 +37,9 @@ variable "volume_size" {
   description = "Dung lượng EBS root volume (GiB)"
   type        = number
 }
+
+variable "enable_eip" {
+  description = "Gắn Elastic IP cố định cho EC2 CI/CD"
+  type        = bool
+  default     = true
+}

@@ -37,4 +37,5 @@ module "ec2" {
   instance_type = var.cicd_instance_type
   key_name      = var.cicd_key_name
   volume_size   = var.cicd_volume_size
+  enable_eip    = var.enable_cicd_eip
 }

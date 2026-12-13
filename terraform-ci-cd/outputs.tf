@@ -13,6 +13,11 @@ output "cicd_public_ip" {
   value       = module.ec2.cicd_public_ip
 }
 
+output "cicd_eip" {
+  description = "Elastic IP của EC2 CI/CD"
+  value       = module.ec2.cicd_eip
+}
+
 output "cicd_sg_id" {
   description = "Security Group ID của EC2 CI/CD"
   value       = module.security_group.cicd_sg_id
