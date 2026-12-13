@@ -32,6 +32,21 @@ module "security_group" {
   worker_ingress_rules      = var.worker_ingress_rules
 }
 
+module "s3" {
+  source = "./modules/s3"
+
+  project_name          = var.project_name
+  force_destroy         = var.velero_bucket_force_destroy
+  backup_retention_days = var.velero_backup_retention_days
+}
+
+module "iam" {
+  source = "./modules/iam"
+
+  project_name      = var.project_name
+  velero_bucket_arn = module.s3.velero_bucket_arn
+}
+
 module "ec2" {
   source = "./modules/ec2"
 
