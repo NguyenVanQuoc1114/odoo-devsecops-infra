@@ -22,10 +22,14 @@ module "routetable" {
 module "security_group" {
   source = "./modules/security_group"
 
-  project_name      = var.project_name
-  vpc_id            = module.vpc.vpc_id
-  public_ssh_cidr   = "0.0.0.0/0"
-  enable_public_ssh = true
+  project_name              = var.project_name
+  vpc_id                    = module.vpc.vpc_id
+  public_ssh_cidr           = "0.0.0.0/0"
+  enable_public_ssh         = true
+  enable_worker_sg          = var.enable_worker_sg
+  squid_proxy_port          = var.squid_proxy_port
+  enable_squid_proxy_access = var.enable_squid_proxy_access
+  worker_ingress_rules      = var.worker_ingress_rules
 }
 
 module "ec2" {
@@ -41,4 +45,13 @@ module "ec2" {
   instance_type = var.controller_instance_type
   key_name      = var.controller_key_name
   volume_size   = var.controller_volume_size
+
+  worker_count     = var.worker_count
+  worker_subnet_id = module.vpc.private_subnet_id
+
+  # Worker dùng worker-sg chuyên dụng (nếu bật) + default SG rỗng.
+  worker_security_group_ids = concat(
+    var.enable_worker_sg ? [module.security_group.worker_sg_id] : [],
+    [module.vpc.default_security_group_id],
+  )
 }

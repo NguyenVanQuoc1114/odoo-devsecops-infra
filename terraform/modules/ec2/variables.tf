@@ -33,3 +33,21 @@ variable "volume_size" {
   description = "Dung lượng EBS root volume (GiB)"
   type        = number
 }
+
+variable "worker_count" {
+  description = "Số lượng EC2 Worker cần tạo"
+  type        = number
+  default     = 0
+}
+
+variable "worker_subnet_id" {
+  description = "Subnet ID nơi đặt các Worker (Private Subnet)"
+  type        = string
+  default     = ""
+}
+
+variable "worker_security_group_ids" {
+  description = "Danh sách Security Group ID gắn cho Worker"
+  type        = list(string)
+  default     = []
+}

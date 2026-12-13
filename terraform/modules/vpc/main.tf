@@ -42,25 +42,15 @@ resource "aws_subnet" "private" {
   }
 }
 
+# Default SG vẫn được giữ và gắn vào cả 3 node EC2 nhưng cố ý để RỖNG.
+# Mọi rule thực tế nằm trên các SG chuyên dụng (controller-sg, worker-sg).
+# Lưu ý: ingress/egress là Optional+Computed nên phải khai báo rỗng tường minh.
 resource "aws_default_security_group" "default" {
   count  = var.enable_default_sg ? 1 : 0
   vpc_id = aws_vpc.main.id
 
-  ingress {
-    description = "Allow traffic inside VPC"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = [var.vpc_cidr, var.public_subnet_cidr]
-  }
-
-  egress {
-    description = "Allow all outbound traffic"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  ingress = []
+  egress  = []
 
   tags = {
     Name = "${var.project_name}-default-sg"

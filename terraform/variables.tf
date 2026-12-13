@@ -19,13 +19,13 @@ variable "vpc_cidr" {
 variable "public_subnet_cidr" {
   description = "CIDR Public Subnet (chứa node Controller, kết nối IGW)"
   type        = string
-  default     = "192.168.14.0/24"
+  default     = "10.0.14.0/24"
 }
 
 variable "private_subnet_cidr" {
-  description = "CIDR Private Subnet (2 node Worker dùng Squid qua Controller, không NAT GW)"
+  description = "CIDR Private Subnet (chứa các Worker dùng Squid qua Controller, không NAT GW)"
   type        = string
-  default     = "10.0.14.0/24"
+  default     = "10.0.114.0/24"
 }
 
 variable "availability_zone" {
@@ -58,4 +58,41 @@ variable "controller_key_name" {
 variable "controller_volume_size" {
   description = "Dung lượng root EBS volume cho Controller (GiB)"
   type        = number
+}
+
+variable "worker_count" {
+  description = "Số lượng EC2 Worker triển khai trong Private Subnet"
+  type        = number
+  default     = 2
+}
+
+variable "enable_worker_sg" {
+  description = "Bật/tắt Security Group chuyên dụng cho Worker (worker-sg)"
+  type        = bool
+  default     = true
+}
+
+variable "squid_proxy_port" {
+  description = "Cổng Squid proxy trên Controller để Worker đi ra Internet"
+  type        = number
+  default     = 3128
+}
+
+variable "enable_squid_proxy_access" {
+  description = "Bật/tắt rule cho phép Worker truy cập Squid proxy trên Controller"
+  type        = bool
+  default     = true
+}
+
+variable "worker_ingress_rules" {
+  description = "Danh sách rule ingress bổ sung cho Worker SG (RKE2/etcd...)"
+  type = list(object({
+    description              = string
+    from_port                = number
+    to_port                  = number
+    ip_protocol              = string
+    cidr_ipv4                = optional(string)
+    source_security_group_id = optional(string)
+  }))
+  default = []
 }

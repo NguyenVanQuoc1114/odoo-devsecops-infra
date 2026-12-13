@@ -1,0 +1,74 @@
+name: Terraform Destroy (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Gõ chính xác chữ "destroy" để xác nhận xóa toàn bộ hạ tầng'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-main
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_VERSION: '1.10.5'
+
+  # AWS credentials
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+
+  # Terraform variables (giống workflow deploy)
+  TF_VAR_aws_region: ${{ secrets.AWS_REGION }}
+  TF_VAR_project_name: ${{ secrets.TF_VAR_PROJECT_NAME }}
+  TF_VAR_vpc_cidr: ${{ secrets.TF_VAR_VPC_CIDR }}
+  TF_VAR_public_subnet_cidr: ${{ secrets.TF_VAR_PUBLIC_SUBNET_CIDR }}
+  TF_VAR_private_subnet_cidr: ${{ secrets.TF_VAR_PRIVATE_SUBNET_CIDR }}
+  TF_VAR_availability_zone: ${{ secrets.TF_VAR_AVAILABILITY_ZONE }}
+  TF_VAR_enable_default_sg: ${{ secrets.TF_VAR_ENABLE_DEFAULT_SG }}
+  TF_VAR_controller_ami_id: ${{ secrets.TF_VAR_CONTROLLER_AMI_ID }}
+  TF_VAR_controller_instance_type: ${{ secrets.TF_VAR_CONTROLLER_INSTANCE_TYPE }}
+  TF_VAR_controller_key_name: ${{ secrets.TF_VAR_CONTROLLER_KEY_NAME }}
+  TF_VAR_controller_volume_size: ${{ secrets.TF_VAR_CONTROLLER_VOLUME_SIZE }}
+  TF_VAR_worker_count: ${{ secrets.TF_VAR_WORKER_COUNT }}
+  TF_VAR_enable_worker_sg: ${{ secrets.TF_VAR_ENABLE_WORKER_SG }}
+  TF_VAR_squid_proxy_port: ${{ secrets.TF_VAR_SQUID_PROXY_PORT }}
+  TF_VAR_enable_squid_proxy_access: ${{ secrets.TF_VAR_ENABLE_SQUID_PROXY_ACCESS }}
+
+jobs:
+  destroy:
+    name: Terraform Destroy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+
+    steps:
+      - name: Validate Confirmation
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "destroy" ]; then
+            echo "::error::Xác nhận không hợp lệ. Hãy gõ chính xác 'destroy' để chạy workflow này."
+            exit 1
+          fi
+          echo "Đã xác nhận. Bắt đầu destroy hạ tầng."
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Destroy
+        run: terraform destroy -auto-approve -input=false

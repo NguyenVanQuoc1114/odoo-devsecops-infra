@@ -1,17 +1,284 @@
 # Odoo DevSecOps Infrastructure (AWS - Terraform)
 
 Hạ tầng AWS cho nền tảng DevSecOps và cụm RKE2 (Odoo ERP) tại region `ap-southeast-2`.
+Toàn bộ mạng, EC2 và Security Group được quản lý bằng Terraform; state lưu trên S3 backend.
 
-## Kiến trúc hiện tại (tới node Controller)
+## Kiến trúc
 
-- **VPC:** `10.0.0.0/16` (`ap-southeast-2`)
-- **Public Subnet (`10.0.14.0/24`):** Gắn Public Route Table (`0.0.0.0/0` -> Internet Gateway), chứa node **Controller** (`m7i-flex.large`, Ubuntu `ami-053ba1bd74519b67b`, On-Demand, EBS `gp3` 50 GiB).
-- **Private Subnet (`10.0.114.0/24`):** Gắn Private Route Table (không NAT Gateway; traffic outbound của các node Worker đi qua Squid proxy trên Controller).
-- **Security Group:** Tách module riêng cho Controller (mở SSH port `22`, cho phép outbound).
+```text
+Internet
+   │
+   ▼
+Internet Gateway (IGW)
+   │
+   ├── Public Route Table (0.0.0.0/0 → IGW)
+   │      └── Public Subnet 10.0.14.0/24
+   │             └── Controller  (SSH 22, Squid 3128)
+   │                    │  SSH / HTTP proxy
+   │                    ▼
+   └── Private Route Table (không NAT Gateway)
+          └── Private Subnet 10.0.114.0/24
+                 ├── worker-1
+                 └── worker-2  (số lượng = var.worker_count)
+```
+
+- **VPC:** `10.0.0.0/16`, bật DNS support + DNS hostnames.
+- **Public Subnet (`10.0.14.0/24`):** gắn Public Route Table (`0.0.0.0/0` → IGW),
+  chứa node **Controller**, tự gán Public IP.
+- **Private Subnet (`10.0.114.0/24`):** gắn Private Route Table (không route ra
+  Internet, không NAT Gateway), chứa các node **Worker**, không gán Public IP.
+  Traffic outbound của Worker dự kiến đi qua **Squid proxy** trên Controller.
+- **EC2:** Controller và Worker dùng chung cấu hình `m7i-flex.large`, Ubuntu,
+  root EBS `gp3` 50 GiB và **encrypted**. Hostname được đặt tự động lúc boot
+  bằng `user_data` (`hostnamectl set-hostname`).
+
+### Thành phần
+
+| Thành phần | Số lượng | Cấu hình |
+|---|---|---|
+| VPC | 1 | `10.0.0.0/16` |
+| Internet Gateway | 1 | gắn vào VPC |
+| Public Subnet | 1 | `10.0.14.0/24`, `ap-southeast-2a` |
+| Private Subnet | 1 | `10.0.114.0/24`, `ap-southeast-2a` |
+| Route Table | 2 | Public → IGW; Private → chỉ route nội bộ |
+| EC2 Controller | 1 | `m7i-flex.large`, Public IP, `gp3` 50 GiB |
+| EC2 Worker | `var.worker_count` (mặc định 2) | Private Subnet, không Public IP |
+| Security Group | 3 | `default` (rỗng), `controller-sg`, `worker-sg` |
+
+## Security Groups
+
+Thiết kế: **default SG vẫn gắn vào cả 3 node nhưng để rỗng hoàn toàn**
+(không ingress, không egress). Mọi rule thực tế nằm trên SG chuyên dụng.
+
+| Security Group | Gắn vào | Ingress | Egress |
+|---|---|---|---|
+| `odoo-devsecops-g14-controller-sg` | Controller | TCP 22 từ `0.0.0.0/0`; TCP 3128 từ `worker-sg` | All |
+| `odoo-devsecops-g14-worker-sg` | Worker-1, Worker-2 | TCP 22 từ `controller-sg` | All |
+| `default` | cả 3 node | không rule | không rule |
+
+- **SSH Controller:** trực tiếp từ Internet (nên siết CIDR khi lên production).
+- **SSH Worker:** chỉ từ Controller (dùng ProxyJump).
+- **Worker → Controller:** cổng Squid `3128` đã mở ở tầng Security Group;
+  phần cài đặt Squid trên OS do Ansible đảm nhận.
+
+## Cấu trúc repo
+
+```text
+.
+├── .github/workflows/
+│   ├── terraform-cicd.yml      # CI/CD: fmt, init, validate, checkov, plan, apply
+│   └── terraform-destroy.yml   # Destroy thủ công (workflow_dispatch)
+├── README.md
+└── terraform/
+    ├── backend.tf              # S3 backend (bucket có sẵn, không tạo mới)
+    ├── main.tf
+    ├── providers.tf
+    ├── variables.tf
+    ├── terraform.tfvars.example
+    ├── outputs.tf
+    └── modules/
+        ├── vpc/                # VPC, IGW, subnets, default SG rỗng
+        ├── routetable/         # Public/Private route table + association
+        ├── security_group/     # Controller SG, Worker SG, rule SSH/Squid
+        └── ec2/                # 1 Controller + N Worker
+```
+
+## How To Use (local)
+
+### 1. Yêu cầu
+
+- Terraform `>= 1.10` (S3 backend dùng `use_lockfile = true`)
+- AWS CLI đã cấu hình credentials có quyền EC2/VPC/S3 cho state backend
+- EC2 Key Pair đã tồn tại (mặc định `keypair-rke2-cluster`) và private key `.pem`
+  tương ứng ở máy local
+- AMI Ubuntu hợp lệ tại `ap-southeast-2`
+- S3 bucket trong `backend.tf` đã tồn tại (workflow **không** tạo bucket)
+
+### 2. Chuẩn bị biến
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Chỉnh `terraform.tfvars` cho phù hợp (AMI, key pair, instance type, CIDR...).
+
+### 3. Triển khai
+
+```bash
+terraform init
+terraform fmt -recursive
+terraform validate
+terraform plan
+terraform apply
+```
+
+### 4. Xem output
+
+```bash
+terraform output
+terraform output -raw controller_public_ip
+terraform output -json worker_private_ips
+terraform output -json worker_instance_ids
+```
+
+### 5. SSH vào các node
+
+```bash
+# Controller (public IP động, lấy từ output)
+ssh -i ~/.ssh/keypair-rke2-cluster.pem ubuntu@$(terraform output -raw controller_public_ip)
+
+# Worker qua Controller (ProxyJump)
+ssh -i ~/.ssh/keypair-rke2-cluster.pem -A \
+  -J ubuntu@<controller_public_ip> ubuntu@<worker_private_ip>
+```
+
+> Public IP của Controller là IP động: sẽ đổi mỗi lần stop/start instance.
+> Nếu cần IP cố định, cân nhắc gắn Elastic IP.
+
+### 6. Hủy tài nguyên
+
+```bash
+terraform destroy
+```
+
+> **Cảnh báo:** `destroy` sẽ xóa toàn bộ EC2 và root EBS (`delete_on_termination = true`),
+> mất dữ liệu trên máy. Với các node có dữ liệu (etcd, Odoo DB...), cần backup trước.
+
+## Biến đầu vào
+
+Các biến không có default bắt buộc phải khai báo trong `terraform.tfvars`
+(hoặc qua `TF_VAR_*` khi chạy CI).
+
+| Biến | Mô tả | Giá trị đang dùng |
+|---|---|---|
+| `aws_region` | Region AWS | `ap-southeast-2` |
+| `project_name` | Tiền tố tên/tag tài nguyên | `odoo-devsecops-g14` |
+| `vpc_cidr` | CIDR của VPC | `10.0.0.0/16` |
+| `public_subnet_cidr` | CIDR Public Subnet | `10.0.14.0/24` |
+| `private_subnet_cidr` | CIDR Private Subnet | `10.0.114.0/24` |
+| `availability_zone` | AZ triển khai | `ap-southeast-2a` |
+| `enable_default_sg` | Quản lý default SG (để rỗng) | `true` |
+| `controller_ami_id` | AMI cho Controller/Worker | `ami-053ba1bd74519b67b` |
+| `controller_instance_type` | Instance type | `m7i-flex.large` |
+| `controller_key_name` | Tên EC2 Key Pair | `keypair-rke2-cluster` |
+| `controller_volume_size` | Root EBS size (GiB) | `50` |
+| `worker_count` | Số lượng Worker | `2` |
+| `enable_worker_sg` | Gắn Worker SG riêng | `true` |
+| `squid_proxy_port` | Cổng Squid trên Controller | `3128` |
+| `enable_squid_proxy_access` | Mở rule Worker → Controller:3128 | `true` |
+| `worker_ingress_rules` | Rule ingress bổ sung cho Worker SG (RKE2/etcd) | `[]` |
+
+## Outputs
+
+| Output | Ý nghĩa |
+|---|---|
+| `vpc_id` | ID VPC |
+| `igw_id` | ID Internet Gateway |
+| `public_subnet_id` / `private_subnet_id` | ID 2 subnet |
+| `public_route_table_id` / `private_route_table_id` | ID 2 route table |
+| `default_security_group_id` | ID default SG (rỗng) |
+| `controller_instance_id` | Instance ID Controller |
+| `controller_private_ip` / `controller_public_ip` | IP Controller |
+| `worker_instance_ids` | Danh sách Instance ID Worker |
+| `worker_private_ips` | Danh sách Private IP Worker |
+| `worker_security_group_id` | ID Worker SG |
+
+## GitHub Actions (CI/CD)
+
+### Workflow Deploy — `.github/workflows/terraform-cicd.yml`
+
+- **Trigger:** `push` hoặc `pull_request` vào nhánh `main`, chỉ khi thay đổi
+  `terraform/**` hoặc chính file workflow.
+- **Các bước:** `terraform fmt -check -recursive` → `terraform init` (S3 backend
+  từ `backend.tf`) → `terraform validate` → **Checkov** (soft fail) →
+  `terraform plan -no-color` → **`terraform apply -auto-approve`** (chỉ khi
+  `push` vào `main`).
+- Plan được lưu thành artifact `tfplan` để truy vết.
+
+### Workflow Destroy — `.github/workflows/terraform-destroy.yml`
+
+- **Chỉ chạy thủ công** qua `workflow_dispatch`.
+- Bắt buộc nhập chính xác chữ `destroy` ở input xác nhận; nếu sai, workflow
+  dừng ngay và không xóa gì.
+- Chạy `terraform init` (đọc state từ S3 backend) rồi
+  `terraform destroy -auto-approve`.
+
+**Cách chạy Destroy thủ công:**
+
+1. Vào repo trên GitHub → tab **Actions**.
+2. Chọn workflow **Terraform Destroy (Manual)** ở cột trái.
+3. Bấm **Run workflow**, chọn nhánh `main`.
+4. Nhập `destroy` vào ô xác nhận → **Run workflow**.
+5. Theo dõi log; kiểm tra lại AWS Console sau khi chạy xong.
+
+### GitHub Secrets cần cấu hình
+
+Vào **Settings → Secrets and variables → Actions → New repository secret**
+và thêm các secret sau:
+
+**AWS credentials:**
+
+| Secret | Mô tả |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | Access key ID của IAM user/role có quyền EC2/VPC/S3 |
+| `AWS_SECRET_ACCESS_KEY` | Secret access key tương ứng |
+| `AWS_REGION` | `ap-southeast-2` |
+
+**Terraform variables (`TF_VAR_*`):**
+
+| Secret | Giá trị ví dụ |
+|---|---|
+| `TF_VAR_PROJECT_NAME` | `odoo-devsecops-g14` |
+| `TF_VAR_VPC_CIDR` | `10.0.0.0/16` |
+| `TF_VAR_PUBLIC_SUBNET_CIDR` | `10.0.14.0/24` |
+| `TF_VAR_PRIVATE_SUBNET_CIDR` | `10.0.114.0/24` |
+| `TF_VAR_AVAILABILITY_ZONE` | `ap-southeast-2a` |
+| `TF_VAR_ENABLE_DEFAULT_SG` | `true` |
+| `TF_VAR_CONTROLLER_AMI_ID` | `ami-053ba1bd74519b67b` |
+| `TF_VAR_CONTROLLER_INSTANCE_TYPE` | `m7i-flex.large` |
+| `TF_VAR_CONTROLLER_KEY_NAME` | `keypair-rke2-cluster` |
+| `TF_VAR_CONTROLLER_VOLUME_SIZE` | `50` |
+| `TF_VAR_WORKER_COUNT` | `2` |
+| `TF_VAR_ENABLE_WORKER_SG` | `true` |
+| `TF_VAR_SQUID_PROXY_PORT` | `3128` |
+| `TF_VAR_ENABLE_SQUID_PROXY_ACCESS` | `true` |
+
+> `TF_VAR_aws_region` được workflow gán tự động từ secret `AWS_REGION`.
+> `worker_ingress_rules` không truyền qua secret (mặc định `[]`); nếu cần thì
+> khai báo trong `terraform.tfvars` khi chạy local hoặc bổ sung biến môi trường.
+
+### Lưu ý về S3 backend
+
+- `terraform/backend.tf` trỏ tới bucket `odoo-devsecops-tfstate-22521215-ap-southeast-2`,
+  key `odoo-infra/terraform.tfstate`, region `ap-southeast-2`, `encrypt = true`,
+  `use_lockfile = true`.
+- **Bucket và quyền truy cập phải được chuẩn bị trước**; workflow không tạo bucket.
+- IAM credentials dùng trong CI cần quyền đọc/ghi bucket này để đọc và cập nhật state.
 
 ## Trạng thái triển khai
 
 - [x] Khởi tạo cấu trúc Terraform (`vpc`, `routetable`, `security_group`, `ec2`)
-- [x] Triển khai mạng và node EC2 **Controller** (`ap-southeast-2`)
-- [ ] Triển khai Security Group mở rộng (Squid / RKE2) và 2 node EC2 **Worker** ở Private Subnet
-- [ ] Cài đặt RKE2 bằng Ansible và các thành phần tiếp theo
+- [x] Triển khai VPC, subnets, IGW, route tables (`ap-southeast-2`)
+- [x] Triển khai EC2 **Controller** (public subnet)
+- [x] Triển khai `var.worker_count` EC2 **Worker** (private subnet, không Public IP)
+- [x] Tách Security Group chuyên dụng cho Controller và Worker
+- [x] Default SG gắn vào cả 3 node nhưng để rỗng (không rule)
+- [x] Mở rule Squid `3128` từ Worker SG → Controller SG
+- [x] Tự động đặt hostname qua `user_data` (`hostnamectl set-hostname`)
+- [x] GitHub Actions: CI (fmt/init/validate/checkov/plan) + CD (apply) + destroy thủ công
+- [ ] Ansible: cài đặt và cấu hình **Squid proxy** trên Controller
+- [ ] Ansible: cấu hình proxy cho Worker (apt, Docker, RKE2)
+- [ ] Cài đặt cụm **RKE2** bằng Ansible
+- [ ] Triển khai Odoo và các thành phần DevSecOps
+- [ ] Hardening: siết SSH CIDR, Elastic IP, kiểm tra remote state
+
+## Ghi chú
+
+- **State trên S3**, không commit `terraform.tfstate` (đã nằm trong `.gitignore`).
+- Không có NAT Gateway: Worker không có Internet trực tiếp, phụ thuộc Squid proxy
+  trên Controller.
+- Public IP của Controller là IP động, thay đổi khi stop/start.
+- `terraform.tfvars` bị `.gitignore`; dùng `terraform.tfvars.example` làm mẫu.
+- `.gitignore` ở thư mục gốc bỏ qua `.terraform/`, `*.tfstate`, `*.tfstate.*`,
+  `terraform.tfvars`, `*.pem`, `*.key`, `.env`, `tfplan`/`*.tfplan`.
