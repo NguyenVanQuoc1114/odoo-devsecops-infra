@@ -52,10 +52,11 @@ module "ec2" {
     module.security_group.controller_sg_id,
     module.vpc.default_security_group_id,
   ]
-  ami_id        = var.controller_ami_id
-  instance_type = var.controller_instance_type
-  key_name      = var.controller_key_name
-  volume_size   = var.controller_volume_size
+  ami_id                = var.controller_ami_id
+  instance_type         = var.controller_instance_type
+  key_name              = var.controller_key_name
+  volume_size           = var.controller_volume_size
+  enable_controller_eip = var.enable_controller_eip
 
   rke2_iam_instance_profile = module.iam.rke2_node_instance_profile_name
   worker_count              = var.worker_count

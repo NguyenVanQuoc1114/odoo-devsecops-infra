@@ -42,8 +42,13 @@ output "controller_private_ip" {
 }
 
 output "controller_public_ip" {
-  description = "Public IP của EC2 Controller"
+  description = "Public IP của EC2 Controller (Elastic IP nếu được bật)"
   value       = module.ec2.controller_public_ip
+}
+
+output "controller_eip" {
+  description = "Elastic IP của EC2 Controller"
+  value       = module.ec2.controller_eip
 }
 
 output "worker_instance_ids" {

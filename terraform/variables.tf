@@ -60,6 +60,12 @@ variable "controller_volume_size" {
   type        = number
 }
 
+variable "enable_controller_eip" {
+  description = "Gắn Elastic IP cố định cho EC2 Controller"
+  type        = bool
+  default     = true
+}
+
 variable "worker_count" {
   description = "Số lượng EC2 Worker trong Private Subnet"
   type        = number

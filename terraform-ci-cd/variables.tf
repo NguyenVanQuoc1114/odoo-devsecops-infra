@@ -33,6 +33,12 @@ variable "cicd_volume_size" {
   default     = 50
 }
 
+variable "enable_cicd_eip" {
+  description = "Gắn Elastic IP cố định cho EC2 CI/CD"
+  type        = bool
+  default     = true
+}
+
 variable "cicd_allowed_cidr" {
   description = "CIDR được phép truy cập SSH (22), Jenkins (8080) và SonarQube (9000)"
   type        = string

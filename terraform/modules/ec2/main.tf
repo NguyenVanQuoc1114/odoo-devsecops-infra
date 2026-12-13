@@ -27,6 +27,18 @@ resource "aws_instance" "controller" {
   }
 }
 
+resource "aws_eip" "controller" {
+  count = var.enable_controller_eip ? 1 : 0
+
+  domain   = "vpc"
+  instance = aws_instance.controller.id
+
+  tags = {
+    Name = "${var.project_name}-controller-eip"
+    Role = "controller"
+  }
+}
+
 resource "aws_instance" "workers" {
   count = var.worker_count
 

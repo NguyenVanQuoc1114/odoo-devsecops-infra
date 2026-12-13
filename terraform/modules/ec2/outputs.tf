@@ -9,8 +9,13 @@ output "controller_private_ip" {
 }
 
 output "controller_public_ip" {
-  description = "Public IP của Controller"
-  value       = aws_instance.controller.public_ip
+  description = "Public IP của Controller (Elastic IP nếu enable_controller_eip = true)"
+  value       = coalesce(try(aws_eip.controller[0].public_ip, null), aws_instance.controller.public_ip)
+}
+
+output "controller_eip" {
+  description = "Elastic IP của Controller"
+  value       = try(aws_eip.controller[0].public_ip, null)
 }
 
 output "worker_instance_ids" {

@@ -34,6 +34,12 @@ variable "volume_size" {
   type        = number
 }
 
+variable "enable_controller_eip" {
+  description = "Gắn Elastic IP cố định cho EC2 Controller"
+  type        = bool
+  default     = true
+}
+
 variable "rke2_iam_instance_profile" {
   description = "Tên IAM Instance Profile gắn cho Controller và Workers (ECR + S3 Velero)"
   type        = string
