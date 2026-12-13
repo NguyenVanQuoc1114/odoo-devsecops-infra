@@ -9,12 +9,12 @@ output "igw_id" {
 }
 
 output "public_subnet_id" {
-  description = "ID của Public Subnet (192.168.14.0/24)"
+  description = "ID của Public Subnet (10.0.14.0/24)"
   value       = module.vpc.public_subnet_id
 }
 
 output "private_subnet_id" {
-  description = "ID của Private Subnet (10.0.14.0/24)"
+  description = "ID của Private Subnet (10.0.114.0/24)"
   value       = module.vpc.private_subnet_id
 }
 
@@ -42,41 +42,21 @@ output "controller_private_ip" {
 }
 
 output "controller_public_ip" {
-  description = "Public IP của EC2 Controller (Elastic IP nếu được bật)"
+  description = "Public IP của EC2 Controller"
   value       = module.ec2.controller_public_ip
 }
 
-output "controller_eip" {
-  description = "Elastic IP của EC2 Controller"
-  value       = module.ec2.controller_eip
-}
-
 output "worker_instance_ids" {
-  description = "Danh sách Instance ID của các EC2 Worker"
+  description = "Danh sách Instance ID của các Worker"
   value       = module.ec2.worker_instance_ids
 }
 
 output "worker_private_ips" {
-  description = "Danh sách Private IP của các EC2 Worker (Private Subnet)"
+  description = "Danh sách Private IP của các Worker"
   value       = module.ec2.worker_private_ips
 }
 
-output "worker_sg_id" {
-  description = "ID của Security Group gắn cho các node Worker"
+output "worker_security_group_id" {
+  description = "ID của Security Group gắn cho Worker"
   value       = module.security_group.worker_sg_id
-}
-
-output "velero_bucket_name" {
-  description = "Tên S3 Bucket dùng cho Velero backup"
-  value       = module.s3.velero_bucket_name
-}
-
-output "velero_bucket_arn" {
-  description = "ARN của S3 Bucket dùng cho Velero backup"
-  value       = module.s3.velero_bucket_arn
-}
-
-output "rke2_node_instance_profile_name" {
-  description = "Tên IAM Instance Profile gắn cho Controller & Workers"
-  value       = module.iam.rke2_node_instance_profile_name
 }

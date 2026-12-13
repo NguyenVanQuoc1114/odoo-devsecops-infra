@@ -23,7 +23,7 @@ variable "public_subnet_cidr" {
 }
 
 variable "private_subnet_cidr" {
-  description = "CIDR Private Subnet (2 node Worker dùng Squid qua Controller, không NAT GW)"
+  description = "CIDR Private Subnet (chứa các Worker dùng Squid qua Controller, không NAT GW)"
   type        = string
   default     = "10.0.114.0/24"
 }
@@ -60,50 +60,39 @@ variable "controller_volume_size" {
   type        = number
 }
 
-variable "enable_controller_eip" {
-  description = "Gắn Elastic IP cố định cho EC2 Controller"
-  type        = bool
-  default     = true
-}
-
 variable "worker_count" {
-  description = "Số lượng EC2 Worker trong Private Subnet"
+  description = "Số lượng EC2 Worker triển khai trong Private Subnet"
   type        = number
   default     = 2
 }
 
-variable "worker_ami_id" {
-  description = "AMI ID cho Workers (để trống sẽ dùng chung AMI của Controller)"
-  type        = string
-  default     = ""
-}
-
-variable "worker_instance_type" {
-  description = "Instance type cho Workers (m7i-flex.large: 2 vCPU, 8 GiB RAM, hỗ trợ Free Tier)"
-  type        = string
-  default     = "m7i-flex.large"
-}
-
-variable "worker_key_name" {
-  description = "Tên Key Pair cho Workers (để trống sẽ dùng chung key của Controller)"
-  type        = string
-  default     = ""
-}
-
-variable "worker_volume_size" {
-  description = "Dung lượng root EBS volume cho mỗi Worker (GiB)"
-  type        = number
-  default     = 50
-}
-
-variable "velero_bucket_force_destroy" {
-  description = "Cho phép xóa S3 bucket Velero ngay cả khi còn dữ liệu backup"
+variable "enable_worker_sg" {
+  description = "Bật/tắt Security Group chuyên dụng cho Worker (worker-sg)"
   type        = bool
   default     = true
 }
 
-variable "velero_backup_retention_days" {
-  description = "Số ngày giữ bản backup Velero trên S3"
+variable "squid_proxy_port" {
+  description = "Cổng Squid proxy trên Controller để Worker đi ra Internet"
   type        = number
-  default     = 30
+  default     = 3128
+}
+
+variable "enable_squid_proxy_access" {
+  description = "Bật/tắt rule cho phép Worker truy cập Squid proxy trên Controller"
+  type        = bool
+  default     = true
+}
+
+variable "worker_ingress_rules" {
+  description = "Danh sách rule ingress bổ sung cho Worker SG (RKE2/etcd...)"
+  type = list(object({
+    description              = string
+    from_port                = number
+    to_port                  = number
+    ip_protocol              = string
+    cidr_ipv4                = optional(string)
+    source_security_group_id = optional(string)
+  }))
+  default = []
 }

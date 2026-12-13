@@ -6,17 +6,28 @@ private_subnet_cidr = "10.0.114.0/24"
 availability_zone   = "ap-southeast-2a"
 enable_default_sg   = true
 
-# Controller EC2
+# Controller (Worker dùng chung AMI / instance type / key pair / volume size)
 controller_ami_id        = "ami-053ba1bd74519b67b"
 controller_instance_type = "m7i-flex.large"
-controller_key_name      = "your-ec2-keypair"
+controller_key_name      = "keypair-rke2-cluster"
 controller_volume_size   = 50
 
-# Worker EC2 (Private Subnet)
-worker_count         = 2
-worker_instance_type = "m7i-flex.large"
-worker_volume_size   = 50
+# Worker nodes
+worker_count     = 2
+enable_worker_sg = true
 
-# Velero S3 Backup
-velero_bucket_force_destroy  = true
-velero_backup_retention_days = 30
+# Squid proxy: Worker -> Controller
+squid_proxy_port          = 3128
+enable_squid_proxy_access = true
+
+# Mở thêm port RKE2/etcd khi cần (bỏ comment và điều chỉnh):
+# worker_ingress_rules = [
+#   {
+#     description              = "RKE2 API server"
+#     from_port                = 6443
+#     to_port                  = 6443
+#     ip_protocol              = "tcp"
+#     cidr_ipv4                = "10.0.0.0/16"
+#     source_security_group_id = null
+#   },
+# ]

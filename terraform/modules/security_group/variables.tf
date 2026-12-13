@@ -19,3 +19,34 @@ variable "enable_public_ssh" {
   type        = bool
   default     = true
 }
+
+variable "enable_worker_sg" {
+  description = "Bật/tắt Security Group chuyên dụng cho Worker"
+  type        = bool
+  default     = true
+}
+
+variable "squid_proxy_port" {
+  description = "Cổng Squid proxy trên Controller"
+  type        = number
+  default     = 3128
+}
+
+variable "enable_squid_proxy_access" {
+  description = "Bật/tắt rule Worker -> Controller qua Squid proxy"
+  type        = bool
+  default     = true
+}
+
+variable "worker_ingress_rules" {
+  description = "Rule ingress bổ sung cho Worker SG"
+  type = list(object({
+    description              = string
+    from_port                = number
+    to_port                  = number
+    ip_protocol              = string
+    cidr_ipv4                = optional(string)
+    source_security_group_id = optional(string)
+  }))
+  default = []
+}

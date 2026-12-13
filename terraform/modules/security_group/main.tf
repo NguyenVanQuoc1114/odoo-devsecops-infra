@@ -28,32 +28,17 @@ resource "aws_vpc_security_group_ingress_rule" "controller_ssh" {
   ip_protocol       = "tcp"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "controller_http" {
-  security_group_id = aws_security_group.controller.id
-  description       = "Allow HTTP (80) for NGINX Ingress"
-  cidr_ipv4         = "0.0.0.0/0"
-  from_port         = 80
-  to_port           = 80
-  ip_protocol       = "tcp"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "controller_https" {
-  security_group_id = aws_security_group.controller.id
-  description       = "Allow HTTPS (443) for NGINX Ingress"
-  cidr_ipv4         = "0.0.0.0/0"
-  from_port         = 443
-  to_port           = 443
-  ip_protocol       = "tcp"
-}
-
-# Security Group cho 2 node Worker trong Private Subnet
+# ---------------------------------------------------------------------------
+# Worker Security Group (Private Subnet)
+# ---------------------------------------------------------------------------
 resource "aws_security_group" "worker" {
+  count       = var.enable_worker_sg ? 1 : 0
   name        = "${var.project_name}-worker-sg"
-  description = "Security Group for RKE2 Worker nodes in Private Subnet"
+  description = "Security Group for Worker nodes in Private Subnet"
   vpc_id      = var.vpc_id
 
   egress {
-    description = "Allow all outbound traffic (via Squid / VPC)"
+    description = "Allow all outbound traffic"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -66,52 +51,41 @@ resource "aws_security_group" "worker" {
   }
 }
 
-# Cho phép Worker truy cập Squid Proxy (3128) và các cổng RKE2 trên Controller
-resource "aws_vpc_security_group_ingress_rule" "controller_squid_from_worker" {
-  security_group_id            = aws_security_group.controller.id
-  description                  = "Allow Squid Proxy (3128) from RKE2 Workers"
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 3128
-  to_port                      = 3128
-  ip_protocol                  = "tcp"
-}
+# Chỉ Controller (là member của controller-sg) được SSH vào Worker.
+resource "aws_vpc_security_group_ingress_rule" "worker_ssh_from_controller" {
+  count = var.enable_worker_sg ? 1 : 0
 
-resource "aws_vpc_security_group_ingress_rule" "controller_k8s_api_from_worker" {
-  security_group_id            = aws_security_group.controller.id
-  description                  = "Allow Kubernetes API (6443) from RKE2 Workers"
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 6443
-  to_port                      = 6443
-  ip_protocol                  = "tcp"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "controller_rke2_supervisor_from_worker" {
-  security_group_id            = aws_security_group.controller.id
-  description                  = "Allow RKE2 Supervisor (9345) from RKE2 Workers"
-  referenced_security_group_id = aws_security_group.worker.id
-  from_port                    = 9345
-  to_port                      = 9345
-  ip_protocol                  = "tcp"
-}
-
-resource "aws_vpc_security_group_ingress_rule" "controller_all_from_worker" {
-  security_group_id            = aws_security_group.controller.id
-  description                  = "Allow internal RKE2/CNI/Longhorn traffic from Workers"
-  referenced_security_group_id = aws_security_group.worker.id
-  ip_protocol                  = "-1"
-}
-
-# Cho phép Controller và các Worker giao tiếp nội bộ (SSH, Kubelet, VXLAN, Longhorn, Pod-to-Pod)
-resource "aws_vpc_security_group_ingress_rule" "worker_from_controller" {
-  security_group_id            = aws_security_group.worker.id
-  description                  = "Allow SSH, Kubelet, VXLAN, and Pod traffic from Controller"
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow SSH (22) to Worker from Controller SG"
   referenced_security_group_id = aws_security_group.controller.id
-  ip_protocol                  = "-1"
+  from_port                    = 22
+  to_port                      = 22
+  ip_protocol                  = "tcp"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "worker_from_self" {
-  security_group_id            = aws_security_group.worker.id
-  description                  = "Allow internal Pod, VXLAN, and Longhorn traffic between Workers"
-  referenced_security_group_id = aws_security_group.worker.id
-  ip_protocol                  = "-1"
+# Worker được phép gọi Squid proxy trên Controller.
+resource "aws_vpc_security_group_ingress_rule" "controller_squid_from_workers" {
+  count = var.enable_worker_sg && var.enable_squid_proxy_access ? 1 : 0
+
+  security_group_id            = aws_security_group.controller.id
+  description                  = "Allow Squid proxy (${var.squid_proxy_port}) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = var.squid_proxy_port
+  to_port                      = var.squid_proxy_port
+  ip_protocol                  = "tcp"
+}
+
+# Rule ingress bổ sung cho Worker (ví dụ RKE2/etcd), khai báo qua biến.
+resource "aws_vpc_security_group_ingress_rule" "worker_extra" {
+  for_each = var.enable_worker_sg ? {
+    for idx, rule in var.worker_ingress_rules : tostring(idx) => rule
+  } : {}
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = each.value.description
+  from_port                    = each.value.from_port
+  to_port                      = each.value.to_port
+  ip_protocol                  = each.value.ip_protocol
+  cidr_ipv4                    = each.value.cidr_ipv4
+  referenced_security_group_id = each.value.source_security_group_id
 }
