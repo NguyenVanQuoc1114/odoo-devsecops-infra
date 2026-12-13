@@ -12,3 +12,13 @@ output "controller_public_ip" {
   description = "Public IP của Controller"
   value       = aws_instance.controller.public_ip
 }
+
+output "worker_instance_ids" {
+  description = "Danh sách Instance ID của các EC2 Worker"
+  value       = aws_instance.workers[*].id
+}
+
+output "worker_private_ips" {
+  description = "Danh sách Private IP của các EC2 Worker"
+  value       = aws_instance.workers[*].private_ip
+}

@@ -28,6 +28,21 @@ module "security_group" {
   enable_public_ssh = true
 }
 
+module "s3" {
+  source = "./modules/s3"
+
+  project_name          = var.project_name
+  force_destroy         = var.velero_bucket_force_destroy
+  backup_retention_days = var.velero_backup_retention_days
+}
+
+module "iam" {
+  source = "./modules/iam"
+
+  project_name      = var.project_name
+  velero_bucket_arn = module.s3.velero_bucket_arn
+}
+
 module "ec2" {
   source = "./modules/ec2"
 
@@ -41,4 +56,16 @@ module "ec2" {
   instance_type = var.controller_instance_type
   key_name      = var.controller_key_name
   volume_size   = var.controller_volume_size
+
+  rke2_iam_instance_profile = module.iam.rke2_node_instance_profile_name
+  worker_count              = var.worker_count
+  private_subnet_id         = module.vpc.private_subnet_id
+  worker_security_group_ids = [
+    module.security_group.worker_sg_id,
+    module.vpc.default_security_group_id,
+  ]
+  worker_ami_id        = var.worker_ami_id
+  worker_instance_type = var.worker_instance_type
+  worker_key_name      = var.worker_key_name
+  worker_volume_size   = var.worker_volume_size
 }
