@@ -10,7 +10,6 @@ data "aws_iam_policy_document" "ec2_assume_role" {
   }
 }
 
-# IAM Role & Instance Profile cho EC2 CI/CD (Jenkins + SonarQube)
 resource "aws_iam_role" "cicd" {
   name               = "${var.project_name}-cicd-ec2-role"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
@@ -61,30 +60,4 @@ resource "aws_iam_role_policy_attachment" "cicd_ssm" {
 resource "aws_iam_instance_profile" "cicd" {
   name = "${var.project_name}-cicd-ec2-profile"
   role = aws_iam_role.cicd.name
-}
-
-# IAM Role & Instance Profile cho các node RKE2 (pull ECR image)
-resource "aws_iam_role" "rke2_node" {
-  name               = "${var.project_name}-rke2-node-role"
-  assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
-
-  tags = {
-    Name = "${var.project_name}-rke2-node-role"
-    Role = "rke2-node"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "rke2_ecr_readonly" {
-  role       = aws_iam_role.rke2_node.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
-}
-
-resource "aws_iam_role_policy_attachment" "rke2_ssm" {
-  role       = aws_iam_role.rke2_node.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
-}
-
-resource "aws_iam_instance_profile" "rke2_node" {
-  name = "${var.project_name}-rke2-node-profile"
-  role = aws_iam_role.rke2_node.name
 }

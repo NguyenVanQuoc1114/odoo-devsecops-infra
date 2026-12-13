@@ -1,5 +1,5 @@
 output "repository_url" {
-  description = "URL của AWS ECR repository (dùng để docker push/pull)"
+  description = "URL của AWS ECR repository"
   value       = aws_ecr_repository.app.repository_url
 }
 

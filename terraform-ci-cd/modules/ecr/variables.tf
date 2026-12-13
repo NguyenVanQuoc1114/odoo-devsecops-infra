@@ -4,7 +4,7 @@ variable "project_name" {
 }
 
 variable "repository_name" {
-  description = "Tên ECR repository cho ứng dụng Odoo"
+  description = "Tên AWS ECR repository"
   type        = string
   default     = "odoo-app"
 }

@@ -19,9 +19,3 @@ variable "enable_public_ssh" {
   type        = bool
   default     = true
 }
-
-variable "cicd_allowed_cidr" {
-  description = "CIDR được phép truy cập SSH (22), Jenkins (8080) và SonarQube (9000)"
-  type        = string
-  default     = "0.0.0.0/0"
-}

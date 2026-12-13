@@ -24,34 +24,3 @@ resource "aws_instance" "controller" {
     Role = "controller"
   }
 }
-
-resource "aws_instance" "cicd" {
-  count = var.enable_cicd_instance ? 1 : 0
-
-  ami                         = coalesce(var.cicd_ami_id, var.ami_id)
-  instance_type               = var.cicd_instance_type
-  subnet_id                   = var.subnet_id
-  key_name                    = coalesce(var.cicd_key_name, var.key_name)
-  vpc_security_group_ids      = var.cicd_security_group_ids
-  iam_instance_profile        = var.cicd_iam_instance_profile
-  associate_public_ip_address = true
-
-  root_block_device {
-    volume_size           = var.cicd_volume_size
-    volume_type           = "gp3"
-    delete_on_termination = true
-    encrypted             = true
-  }
-
-  tags = {
-    Name     = "${var.project_name}-cicd"
-    Role     = "cicd"
-    Tier     = "public"
-    Schedule = "daily-08-00"
-  }
-
-  volume_tags = {
-    Name = "${var.project_name}-cicd-root-vol"
-    Role = "cicd"
-  }
-}
