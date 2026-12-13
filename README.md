@@ -1,17 +1,36 @@
 # Odoo DevSecOps Infrastructure (AWS - Terraform)
 
-Hạ tầng AWS cho nền tảng DevSecOps và cụm RKE2 (Odoo ERP) tại region `ap-southeast-2`.
+Hạ tầng AWS cho nền tảng DevSecOps và cụm RKE2 (Odoo ERP) tại region `ap-southeast-2`, được tách thành các thư mục độc lập theo vòng đời vận hành:
 
-## Kiến trúc hiện tại (tới node Controller)
+## Cấu trúc thư mục
 
-- **VPC:** `10.0.0.0/16` (`ap-southeast-2`)
-- **Public Subnet (`10.0.14.0/24`):** Gắn Public Route Table (`0.0.0.0/0` -> Internet Gateway), chứa node **Controller** (`m7i-flex.large`, Ubuntu `ami-053ba1bd74519b67b`, On-Demand, EBS `gp3` 50 GiB).
-- **Private Subnet (`10.0.114.0/24`):** Gắn Private Route Table (không NAT Gateway; traffic outbound của các node Worker đi qua Squid proxy trên Controller).
-- **Security Group:** Tách module riêng cho Controller (mở SSH port `22`, cho phép outbound).
+- **`terraform/`** — Hạ tầng lõi (Core Networking & RKE2 Controller):
+  - **VPC (`10.0.0.0/16`)**, Public Subnet (`10.0.14.0/24`), Private Subnet (`10.0.114.0/24`), Internet Gateway, Route Tables.
+  - **Security Group** và **EC2 Controller** (`m7i-flex.large`, Ubuntu 24.04, EBS `gp3` 50 GiB).
+- **`terraform-ci-cd/`** — Hạ tầng CI/CD & Container Registry (độc lập với `terraform/`):
+  - Tự động tìm VPC, Public Subnet, Default SG và Controller SG qua `data` source (lọc theo `tag:Name`).
+  - **AWS ECR (`odoo-devsecops-g14/odoo-app`):** Bật `scan_on_push`, mã hóa AES256, lifecycle giữ tối đa 15 image.
+  - **IAM Role & Instance Profile (`cicd-ec2-profile`):** Quyền push/pull ECR + SSM cho EC2 CI/CD.
+  - **Security Group (`cicd-sg`):** Mở port `22`, `8080` (Jenkins), `9000` (SonarQube) và mở port `6443` trên `controller-sg` cho phép Jenkins deploy Helm vào RKE2.
+  - **EC2 CI/CD (`m7i-flex.large`, EBS `gp3` 50 GiB):** Chạy Jenkins + SonarQube, gắn sẵn tag `Schedule = "daily-08-00"`.
+
+## Thứ tự triển khai
+
+1. Triển khai tầng lõi (nếu chưa chạy):
+   ```bash
+   cd terraform
+   terraform init && terraform apply
+   ```
+2. Triển khai tầng CI/CD:
+   ```bash
+   cd terraform-ci-cd
+   cp terraform.tfvars.example terraform.tfvars   # điền cicd_key_name
+   terraform init && terraform apply
+   ```
 
 ## Trạng thái triển khai
 
-- [x] Khởi tạo cấu trúc Terraform (`vpc`, `routetable`, `security_group`, `ec2`)
-- [x] Triển khai mạng và node EC2 **Controller** (`ap-southeast-2`)
-- [ ] Triển khai Security Group mở rộng (Squid / RKE2) và 2 node EC2 **Worker** ở Private Subnet
-- [ ] Cài đặt RKE2 bằng Ansible và các thành phần tiếp theo
+- [x] `terraform/`: VPC, Route Tables, Controller SG, EC2 **Controller** (`ap-southeast-2`)
+- [x] `terraform-ci-cd/`: AWS ECR, IAM CI/CD, Security Group & EC2 **CI/CD** (Jenkins + SonarQube)
+- [ ] Mở rộng Worker SG (Squid / RKE2) và 2 node EC2 **Worker** ở Private Subnet
+- [ ] S3 Bucket cho Velero & Lambda + EventBridge Scheduler (`08:00` – `00:00`)
