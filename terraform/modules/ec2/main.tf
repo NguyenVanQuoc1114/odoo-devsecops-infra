@@ -4,7 +4,6 @@ resource "aws_instance" "controller" {
   subnet_id                   = var.subnet_id
   key_name                    = var.key_name
   vpc_security_group_ids      = var.security_group_ids
-  iam_instance_profile        = var.rke2_iam_instance_profile
   associate_public_ip_address = true
 
   user_data = <<-EOT
@@ -20,10 +19,9 @@ resource "aws_instance" "controller" {
   }
 
   tags = {
-    Name     = "${var.project_name}-controller"
-    Role     = "controller"
-    Tier     = "public"
-    Schedule = "daily-08-00"
+    Name = "${var.project_name}-controller"
+    Role = "controller"
+    Tier = "public"
   }
 
   volume_tags = {
