@@ -1,8 +1,0 @@
-aws_region         = "ap-southeast-2"
-project_name       = "odoo-devsecops-g14"
-schedule_tag_key   = "Schedule"
-schedule_tag_value = "daily-08-00"
-timezone           = "Asia/Ho_Chi_Minh"
-start_cron         = "cron(0 8 * * ? *)"
-stop_cron          = "cron(0 0 * * ? *)"
-scheduler_state    = "ENABLED"
