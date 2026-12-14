@@ -52,14 +52,17 @@ Thiết kế: **default SG vẫn gắn vào cả 3 node nhưng để rỗng hoà
 
 | Security Group | Gắn vào | Ingress | Egress |
 |---|---|---|---|
-| `odoo-devsecops-g14-controller-sg` | Controller | TCP 22 từ `0.0.0.0/0`; TCP 3128 từ `worker-sg` | All |
-| `odoo-devsecops-g14-worker-sg` | Worker-1, Worker-2 | TCP 22 từ `controller-sg` | All |
+| `odoo-devsecops-g14-controller-sg` | Controller | TCP 22, 6443, 80, 443 từ `0.0.0.0/0`; TCP 3128, 9345, 10250, 4240 từ `worker-sg`; UDP 8472 từ `worker-sg` và `10.0.0.0/16`; ICMP từ `worker-sg` | All |
+| `odoo-devsecops-g14-worker-sg` | Worker-1, Worker-2 | TCP 22, 4240, 10250 từ `controller-sg`; TCP 30000-32767 từ `controller-sg`; UDP 8472, TCP 4240, TCP 10250 và ICMP từ chính `worker-sg` | All |
 | `default` | cả 3 node | không rule | không rule |
 
 - **SSH Controller:** trực tiếp từ Internet (nên siết CIDR khi lên production).
+- **Kubernetes API:** TCP `6443` hiện được mở từ `0.0.0.0/0` theo yêu cầu lab; nên giới hạn về public IP/CIDR của WSL khi có thể.
+- **HTTP/HTTPS ingress:** TCP `80`/`443` mở từ Internet để phục vụ ứng dụng qua Cilium Ingress.
 - **SSH Worker:** chỉ từ Controller (dùng ProxyJump).
-- **Worker → Controller:** cổng Squid `3128` đã mở ở tầng Security Group;
-  phần cài đặt Squid trên OS do Ansible đảm nhận.
+- **RKE2/Cilium:** TCP `9345` cho worker đăng ký; TCP `10250`, TCP `4240`, ICMP và UDP `8472` phục vụ kubelet/Cilium health/VXLAN giữa các node.
+- **NodePort:** TCP `30000-32767` chỉ cho phép từ `controller-sg` tới workers.
+- **Worker → Controller:** cổng Squid `3128` đã mở ở tầng Security Group; phần cài đặt Squid trên OS do Ansible đảm nhận.
 
 ## Cấu trúc repo
 
