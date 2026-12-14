@@ -28,6 +28,97 @@ resource "aws_vpc_security_group_ingress_rule" "controller_ssh" {
   ip_protocol       = "tcp"
 }
 
+resource "aws_vpc_security_group_ingress_rule" "controller_kubernetes_api" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow Kubernetes API (6443) from anywhere"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 6443
+  to_port           = 6443
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_http" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow HTTP ingress (80) from anywhere"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 80
+  to_port           = 80
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_https" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow HTTPS ingress (443) from anywhere"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_rke2_supervisor_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.controller.id
+  description                  = "Allow RKE2 Supervisor API (9345) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = 9345
+  to_port                      = 9345
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_kubelet_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.controller.id
+  description                  = "Allow Kubelet API/metrics (10250) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = 10250
+  to_port                      = 10250
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_cilium_vxlan_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.controller.id
+  description                  = "Allow Cilium VXLAN (8472/UDP) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = 8472
+  to_port                      = 8472
+  ip_protocol                  = "udp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_cilium_vxlan_from_vpc" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow Cilium VXLAN (8472/UDP) from the VPC"
+  cidr_ipv4         = "10.0.0.0/16"
+  from_port         = 8472
+  to_port           = 8472
+  ip_protocol       = "udp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_cilium_health_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.controller.id
+  description                  = "Allow Cilium health checks (4240/TCP) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = 4240
+  to_port                      = 4240
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_cilium_icmp_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.controller.id
+  description                  = "Allow ICMP from Worker SG for Cilium health checks"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = -1
+  to_port                      = -1
+  ip_protocol                  = "icmp"
+}
+
 # ---------------------------------------------------------------------------
 # Worker Security Group (Private Subnet)
 # ---------------------------------------------------------------------------
@@ -60,6 +151,105 @@ resource "aws_vpc_security_group_ingress_rule" "worker_ssh_from_controller" {
   referenced_security_group_id = aws_security_group.controller.id
   from_port                    = 22
   to_port                      = 22
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_cilium_vxlan_from_controller" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow Cilium VXLAN (8472/UDP) from Controller SG"
+  referenced_security_group_id = aws_security_group.controller.id
+  from_port                    = 8472
+  to_port                      = 8472
+  ip_protocol                  = "udp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_cilium_vxlan_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow Cilium VXLAN (8472/UDP) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = 8472
+  to_port                      = 8472
+  ip_protocol                  = "udp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_cilium_health_from_controller" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow Cilium health checks (4240/TCP) from Controller SG"
+  referenced_security_group_id = aws_security_group.controller.id
+  from_port                    = 4240
+  to_port                      = 4240
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_cilium_health_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow Cilium health checks (4240/TCP) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = 4240
+  to_port                      = 4240
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_icmp_from_controller" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow ICMP from Controller SG for Cilium health checks"
+  referenced_security_group_id = aws_security_group.controller.id
+  from_port                    = -1
+  to_port                      = -1
+  ip_protocol                  = "icmp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_icmp_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow ICMP from Worker SG for Cilium health checks"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = -1
+  to_port                      = -1
+  ip_protocol                  = "icmp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_kubelet_from_controller" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow Kubelet API/metrics (10250/TCP) from Controller SG"
+  referenced_security_group_id = aws_security_group.controller.id
+  from_port                    = 10250
+  to_port                      = 10250
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_kubelet_from_workers" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow Kubelet API/metrics (10250/TCP) from Worker SG"
+  referenced_security_group_id = aws_security_group.worker[0].id
+  from_port                    = 10250
+  to_port                      = 10250
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_nodeport_from_controller" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id            = aws_security_group.worker[0].id
+  description                  = "Allow Kubernetes NodePort range from Controller SG"
+  referenced_security_group_id = aws_security_group.controller.id
+  from_port                    = 30000
+  to_port                      = 32767
   ip_protocol                  = "tcp"
 }
 
