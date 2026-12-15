@@ -24,11 +24,13 @@ enable_squid_proxy_access = true
 enable_jenkins        = true
 jenkins_ami_id        = "" # Để trống sẽ dùng chung controller_ami_id
 jenkins_instance_type = "m7i-flex.large"
-jenkins_key_name      = "" # Để trống sẽ dùng chung controller_key_name
+jenkins_key_name      = "keypair-ci-cd-instance" # Để trống sẽ dùng chung controller_key_name
 jenkins_volume_size   = 50
 jenkins_ssh_cidr      = "0.0.0.0/0"
 jenkins_ui_cidr       = "0.0.0.0/0"
 jenkins_ui_port       = 8080
+sonarqube_ui_cidr     = "0.0.0.0/0"
+sonarqube_ui_port     = 9000
 
 # Mở thêm port RKE2/etcd khi cần (bỏ comment và điều chỉnh):
 # worker_ingress_rules = [

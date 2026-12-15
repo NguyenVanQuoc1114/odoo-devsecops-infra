@@ -85,3 +85,8 @@ output "jenkins_url" {
   description = "URL truy cập Jenkins Web UI"
   value       = module.ec2.jenkins_public_ip != null ? "http://${module.ec2.jenkins_public_ip}:${var.jenkins_ui_port}" : null
 }
+
+output "sonarqube_url" {
+  description = "URL truy cập SonarQube Web UI"
+  value       = module.ec2.jenkins_public_ip != null ? "http://${module.ec2.jenkins_public_ip}:${var.sonarqube_ui_port}" : null
+}

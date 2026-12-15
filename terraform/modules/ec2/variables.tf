@@ -85,7 +85,7 @@ variable "jenkins_instance_type" {
 variable "jenkins_key_name" {
   description = "Tên Key Pair cho EC2 Jenkins (để trống sẽ dùng chung key_name của Controller)"
   type        = string
-  default     = ""
+  default     = "keypair-ci-cd-instance"
 }
 
 variable "jenkins_volume_size" {

@@ -34,6 +34,8 @@ module "security_group" {
   jenkins_ssh_cidr          = var.jenkins_ssh_cidr
   jenkins_ui_cidr           = var.jenkins_ui_cidr
   jenkins_ui_port           = var.jenkins_ui_port
+  sonarqube_ui_cidr         = var.sonarqube_ui_cidr
+  sonarqube_ui_port         = var.sonarqube_ui_port
 }
 
 module "ec2" {

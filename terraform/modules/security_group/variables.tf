@@ -74,3 +74,15 @@ variable "jenkins_ui_port" {
   type        = number
   default     = 8080
 }
+
+variable "sonarqube_ui_cidr" {
+  description = "CIDR được phép truy cập SonarQube Web UI"
+  type        = string
+  default     = "0.0.0.0/0"
+}
+
+variable "sonarqube_ui_port" {
+  description = "Cổng SonarQube Web UI (mặc định 9000)"
+  type        = number
+  default     = 9000
+}

@@ -118,7 +118,7 @@ variable "jenkins_instance_type" {
 variable "jenkins_key_name" {
   description = "Tên AWS EC2 Key Pair cho Jenkins (để trống sẽ dùng chung controller_key_name)"
   type        = string
-  default     = ""
+  default     = "keypair-ci-cd-instance"
 }
 
 variable "jenkins_volume_size" {
@@ -143,4 +143,16 @@ variable "jenkins_ui_port" {
   description = "Cổng Jenkins Web UI (mặc định 8080)"
   type        = number
   default     = 8080
+}
+
+variable "sonarqube_ui_cidr" {
+  description = "CIDR được phép truy cập SonarQube Web UI"
+  type        = string
+  default     = "0.0.0.0/0"
+}
+
+variable "sonarqube_ui_port" {
+  description = "Cổng SonarQube Web UI (mặc định 9000)"
+  type        = number
+  default     = 9000
 }

@@ -324,3 +324,14 @@ resource "aws_vpc_security_group_ingress_rule" "jenkins_ui" {
   to_port           = var.jenkins_ui_port
   ip_protocol       = "tcp"
 }
+
+resource "aws_vpc_security_group_ingress_rule" "sonarqube_ui" {
+  count = var.enable_jenkins_sg ? 1 : 0
+
+  security_group_id = aws_security_group.jenkins[0].id
+  description       = "Allow SonarQube Web UI (${var.sonarqube_ui_port})"
+  cidr_ipv4         = var.sonarqube_ui_cidr
+  from_port         = var.sonarqube_ui_port
+  to_port           = var.sonarqube_ui_port
+  ip_protocol       = "tcp"
+}
