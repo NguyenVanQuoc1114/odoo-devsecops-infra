@@ -30,6 +30,10 @@ module "security_group" {
   squid_proxy_port          = var.squid_proxy_port
   enable_squid_proxy_access = var.enable_squid_proxy_access
   worker_ingress_rules      = var.worker_ingress_rules
+  enable_jenkins_sg         = var.enable_jenkins
+  jenkins_ssh_cidr          = var.jenkins_ssh_cidr
+  jenkins_ui_cidr           = var.jenkins_ui_cidr
+  jenkins_ui_port           = var.jenkins_ui_port
 }
 
 module "ec2" {
@@ -52,6 +56,18 @@ module "ec2" {
   # Worker dùng worker-sg chuyên dụng (nếu bật) + default SG rỗng.
   worker_security_group_ids = concat(
     var.enable_worker_sg ? [module.security_group.worker_sg_id] : [],
+    [module.vpc.default_security_group_id],
+  )
+
+  # Jenkins EC2 đặt trong Public Subnet dùng jenkins-sg + default SG rỗng.
+  enable_jenkins        = var.enable_jenkins
+  jenkins_subnet_id     = module.vpc.public_subnet_id
+  jenkins_ami_id        = var.jenkins_ami_id
+  jenkins_instance_type = var.jenkins_instance_type
+  jenkins_key_name      = var.jenkins_key_name
+  jenkins_volume_size   = var.jenkins_volume_size
+  jenkins_security_group_ids = concat(
+    var.enable_jenkins ? [module.security_group.jenkins_sg_id] : [],
     [module.vpc.default_security_group_id],
   )
 }

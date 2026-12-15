@@ -60,3 +60,28 @@ output "worker_security_group_id" {
   description = "ID của Security Group gắn cho Worker"
   value       = module.security_group.worker_sg_id
 }
+
+output "jenkins_instance_id" {
+  description = "Instance ID của EC2 Jenkins"
+  value       = module.ec2.jenkins_instance_id
+}
+
+output "jenkins_private_ip" {
+  description = "Private IP của EC2 Jenkins"
+  value       = module.ec2.jenkins_private_ip
+}
+
+output "jenkins_public_ip" {
+  description = "Public IP của EC2 Jenkins"
+  value       = module.ec2.jenkins_public_ip
+}
+
+output "jenkins_security_group_id" {
+  description = "ID của Security Group gắn cho Jenkins"
+  value       = module.security_group.jenkins_sg_id
+}
+
+output "jenkins_url" {
+  description = "URL truy cập Jenkins Web UI"
+  value       = module.ec2.jenkins_public_ip != null ? "http://${module.ec2.jenkins_public_ip}:${var.jenkins_ui_port}" : null
+}

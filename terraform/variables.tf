@@ -96,3 +96,51 @@ variable "worker_ingress_rules" {
   }))
   default = []
 }
+
+variable "enable_jenkins" {
+  description = "Bật/tắt tạo EC2 Jenkins và Jenkins Security Group trong Public Subnet"
+  type        = bool
+  default     = true
+}
+
+variable "jenkins_ami_id" {
+  description = "AMI ID của EC2 Jenkins (để trống sẽ dùng chung controller_ami_id)"
+  type        = string
+  default     = ""
+}
+
+variable "jenkins_instance_type" {
+  description = "Instance type cho EC2 Jenkins"
+  type        = string
+  default     = "m7i-flex.large"
+}
+
+variable "jenkins_key_name" {
+  description = "Tên AWS EC2 Key Pair cho Jenkins (để trống sẽ dùng chung controller_key_name)"
+  type        = string
+  default     = ""
+}
+
+variable "jenkins_volume_size" {
+  description = "Dung lượng root EBS volume cho EC2 Jenkins (GiB)"
+  type        = number
+  default     = 50
+}
+
+variable "jenkins_ssh_cidr" {
+  description = "CIDR được phép SSH (TCP 22) vào EC2 Jenkins"
+  type        = string
+  default     = "0.0.0.0/0"
+}
+
+variable "jenkins_ui_cidr" {
+  description = "CIDR được phép truy cập Jenkins Web UI"
+  type        = string
+  default     = "0.0.0.0/0"
+}
+
+variable "jenkins_ui_port" {
+  description = "Cổng Jenkins Web UI (mặc định 8080)"
+  type        = number
+  default     = 8080
+}

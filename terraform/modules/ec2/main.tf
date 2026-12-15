@@ -63,3 +63,37 @@ resource "aws_instance" "worker" {
     Role = "worker"
   }
 }
+
+resource "aws_instance" "jenkins" {
+  count = var.enable_jenkins ? 1 : 0
+
+  ami                         = var.jenkins_ami_id != "" ? var.jenkins_ami_id : var.ami_id
+  instance_type               = var.jenkins_instance_type
+  subnet_id                   = var.jenkins_subnet_id
+  key_name                    = var.jenkins_key_name != "" ? var.jenkins_key_name : var.key_name
+  vpc_security_group_ids      = var.jenkins_security_group_ids
+  associate_public_ip_address = true
+
+  user_data = <<-EOT
+    #!/bin/bash
+    hostnamectl set-hostname ${var.project_name}-jenkins
+  EOT
+
+  root_block_device {
+    volume_size           = var.jenkins_volume_size
+    volume_type           = "gp3"
+    delete_on_termination = true
+    encrypted             = true
+  }
+
+  tags = {
+    Name = "${var.project_name}-jenkins"
+    Role = "jenkins"
+    Tier = "public"
+  }
+
+  volume_tags = {
+    Name = "${var.project_name}-jenkins-root-vol"
+    Role = "jenkins"
+  }
+}
