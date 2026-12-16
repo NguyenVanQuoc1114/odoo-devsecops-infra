@@ -8,6 +8,11 @@ variable "vpc_id" {
   type        = string
 }
 
+variable "vpc_cidr" {
+  description = "CIDR của VPC được phép truy cập các cổng metrics nội bộ"
+  type        = string
+}
+
 variable "public_ssh_cidr" {
   description = "CIDR được phép SSH (TCP 22) vào Controller; làm nhóm có thể để 0.0.0.0/0"
   type        = string

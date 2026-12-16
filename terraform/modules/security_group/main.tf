@@ -55,6 +55,61 @@ resource "aws_vpc_security_group_ingress_rule" "controller_https" {
   ip_protocol       = "tcp"
 }
 
+# Internal metrics scrapes from Prometheus within the VPC.
+resource "aws_vpc_security_group_ingress_rule" "controller_node_exporter_metrics_from_vpc" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow Node Exporter metrics (9100/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 9100
+  to_port           = 9100
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_kubelet_metrics_from_vpc" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow Kubelet metrics (10250/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 10250
+  to_port           = 10250
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_coredns_metrics_from_vpc" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow CoreDNS metrics (9153/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 9153
+  to_port           = 9153
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_etcd_metrics_from_vpc" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow etcd metrics (2381/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 2381
+  to_port           = 2381
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_controller_manager_metrics_from_vpc" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow kube-controller-manager metrics (10257/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 10257
+  to_port           = 10257
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "controller_scheduler_metrics_from_vpc" {
+  security_group_id = aws_security_group.controller.id
+  description       = "Allow kube-scheduler metrics (10259/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 10259
+  to_port           = 10259
+  ip_protocol       = "tcp"
+}
+
 resource "aws_vpc_security_group_ingress_rule" "controller_rke2_supervisor_from_workers" {
   count = var.enable_worker_sg ? 1 : 0
 
@@ -240,6 +295,39 @@ resource "aws_vpc_security_group_ingress_rule" "worker_kubelet_from_workers" {
   from_port                    = 10250
   to_port                      = 10250
   ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_node_exporter_metrics_from_vpc" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id = aws_security_group.worker[0].id
+  description       = "Allow Node Exporter metrics (9100/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 9100
+  to_port           = 9100
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_kubelet_metrics_from_vpc" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id = aws_security_group.worker[0].id
+  description       = "Allow Kubelet metrics (10250/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 10250
+  to_port           = 10250
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "worker_coredns_metrics_from_vpc" {
+  count = var.enable_worker_sg ? 1 : 0
+
+  security_group_id = aws_security_group.worker[0].id
+  description       = "Allow CoreDNS metrics (9153/TCP) from VPC"
+  cidr_ipv4         = var.vpc_cidr
+  from_port         = 9153
+  to_port           = 9153
+  ip_protocol       = "tcp"
 }
 
 resource "aws_vpc_security_group_ingress_rule" "worker_nodeport_from_controller" {
