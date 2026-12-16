@@ -279,3 +279,59 @@ resource "aws_vpc_security_group_ingress_rule" "worker_extra" {
   cidr_ipv4                    = each.value.cidr_ipv4
   referenced_security_group_id = each.value.source_security_group_id
 }
+
+# ---------------------------------------------------------------------------
+# Jenkins Security Group (Public Subnet)
+# ---------------------------------------------------------------------------
+resource "aws_security_group" "jenkins" {
+  count       = var.enable_jenkins_sg ? 1 : 0
+  name        = "${var.project_name}-jenkins-sg"
+  description = "Security Group for Jenkins CI/CD EC2 in Public Subnet"
+  vpc_id      = var.vpc_id
+
+  egress {
+    description = "Allow all outbound traffic"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "${var.project_name}-jenkins-sg"
+    Role = "jenkins"
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "jenkins_ssh" {
+  count = var.enable_jenkins_sg ? 1 : 0
+
+  security_group_id = aws_security_group.jenkins[0].id
+  description       = "Allow SSH (22) to Jenkins"
+  cidr_ipv4         = var.jenkins_ssh_cidr
+  from_port         = 22
+  to_port           = 22
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "jenkins_ui" {
+  count = var.enable_jenkins_sg ? 1 : 0
+
+  security_group_id = aws_security_group.jenkins[0].id
+  description       = "Allow Jenkins Web UI (${var.jenkins_ui_port})"
+  cidr_ipv4         = var.jenkins_ui_cidr
+  from_port         = var.jenkins_ui_port
+  to_port           = var.jenkins_ui_port
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "sonarqube_ui" {
+  count = var.enable_jenkins_sg ? 1 : 0
+
+  security_group_id = aws_security_group.jenkins[0].id
+  description       = "Allow SonarQube Web UI (${var.sonarqube_ui_port})"
+  cidr_ipv4         = var.sonarqube_ui_cidr
+  from_port         = var.sonarqube_ui_port
+  to_port           = var.sonarqube_ui_port
+  ip_protocol       = "tcp"
+}

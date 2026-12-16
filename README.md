@@ -13,8 +13,9 @@ Internet Gateway (IGW)
    │
    ├── Public Route Table (0.0.0.0/0 → IGW)
    │      └── Public Subnet 10.0.14.0/24
-   │             └── Controller  (SSH 22, Squid 3128)
-   │                    │  SSH / HTTP proxy
+   │             ├── Controller  (SSH 22, K8s 6443, HTTP/HTTPS 80/443, Squid 3128)
+   │             └── Jenkins     (SSH 22, Jenkins 8080, SonarQube 9000)
+   │                    │  SSH / HTTP proxy (Controller → Workers)
    │                    ▼
    └── Private Route Table (không NAT Gateway)
           └── Private Subnet 10.0.114.0/24
@@ -43,7 +44,8 @@ Internet Gateway (IGW)
 | Route Table | 2 | Public → IGW; Private → chỉ route nội bộ |
 | EC2 Controller | 1 | `m7i-flex.large`, Public IP, `gp3` 50 GiB |
 | EC2 Worker | `var.worker_count` (mặc định 2) | Private Subnet, không Public IP |
-| Security Group | 3 | `default` (rỗng), `controller-sg`, `worker-sg` |
+| EC2 Jenkins | 1 (`var.enable_jenkins`) | Public Subnet, `m7i-flex.large`, Public IP, `gp3` 50 GiB |
+| Security Group | 4 | `default` (rỗng), `controller-sg`, `worker-sg`, `jenkins-sg` |
 
 ## Security Groups
 
@@ -54,7 +56,8 @@ Thiết kế: **default SG vẫn gắn vào cả 3 node nhưng để rỗng hoà
 |---|---|---|---|
 | `odoo-devsecops-g14-controller-sg` | Controller | TCP 22, 6443, 80, 443 từ `0.0.0.0/0`; TCP 3128, 9345, 10250, 4240 từ `worker-sg`; UDP 8472 từ `worker-sg` và `10.0.0.0/16`; ICMP từ `worker-sg` | All |
 | `odoo-devsecops-g14-worker-sg` | Worker-1, Worker-2 | TCP 22, 4240, 10250 từ `controller-sg`; TCP 30000-32767 từ `controller-sg`; UDP 8472, TCP 4240, TCP 10250 và ICMP từ chính `worker-sg` | All |
-| `default` | cả 3 node | không rule | không rule |
+| `odoo-devsecops-g14-jenkins-sg` | Jenkins | TCP 22 (SSH), TCP 8080 (Jenkins UI), TCP 9000 (SonarQube UI) | All |
+| `default` | tất cả node | không rule | không rule |
 
 - **SSH Controller:** trực tiếp từ Internet (nên siết CIDR khi lên production).
 - **Kubernetes API:** TCP `6443` hiện được mở từ `0.0.0.0/0` theo yêu cầu lab; nên giới hạn về public IP/CIDR của WSL khi có thể.
@@ -171,6 +174,16 @@ Các biến không có default bắt buộc phải khai báo trong `terraform.tf
 | `squid_proxy_port` | Cổng Squid trên Controller | `3128` |
 | `enable_squid_proxy_access` | Mở rule Worker → Controller:3128 | `true` |
 | `worker_ingress_rules` | Rule ingress bổ sung cho Worker SG (RKE2/etcd) | `[]` |
+| `enable_jenkins` | Bật/tắt tạo EC2 Jenkins & `jenkins-sg` | `true` |
+| `jenkins_ami_id` | AMI cho Jenkins (để trống dùng chung `controller_ami_id`) | `""` |
+| `jenkins_instance_type` | Instance type cho Jenkins | `m7i-flex.large` |
+| `jenkins_key_name` | Tên EC2 Key Pair cho Jenkins | `keypair-ci-cd-instance` |
+| `jenkins_volume_size` | Root EBS size cho Jenkins (GiB) | `50` |
+| `jenkins_ssh_cidr` | CIDR được phép SSH (TCP 22) vào Jenkins | `0.0.0.0/0` |
+| `jenkins_ui_cidr` | CIDR được phép truy cập Jenkins Web UI | `0.0.0.0/0` |
+| `jenkins_ui_port` | Cổng Jenkins Web UI | `8080` |
+| `sonarqube_ui_cidr` | CIDR được phép truy cập SonarQube Web UI | `0.0.0.0/0` |
+| `sonarqube_ui_port` | Cổng SonarQube Web UI | `9000` |
 
 ## Outputs
 
@@ -186,6 +199,10 @@ Các biến không có default bắt buộc phải khai báo trong `terraform.tf
 | `worker_instance_ids` | Danh sách Instance ID Worker |
 | `worker_private_ips` | Danh sách Private IP Worker |
 | `worker_security_group_id` | ID Worker SG |
+| `jenkins_instance_id` | Instance ID Jenkins |
+| `jenkins_private_ip` / `jenkins_public_ip` | IP Jenkins |
+| `jenkins_security_group_id` | ID Jenkins SG |
+| `jenkins_url` / `sonarqube_url` | URL truy cập Jenkins (`:8080`) và SonarQube (`:9000`) |
 
 ## GitHub Actions (CI/CD)
 
@@ -246,6 +263,16 @@ và thêm các secret sau:
 | `TF_VAR_ENABLE_WORKER_SG` | `true` |
 | `TF_VAR_SQUID_PROXY_PORT` | `3128` |
 | `TF_VAR_ENABLE_SQUID_PROXY_ACCESS` | `true` |
+| `TF_VAR_ENABLE_JENKINS` *(tùy chọn)* | `true` |
+| `TF_VAR_JENKINS_AMI_ID` *(tùy chọn)* | `""` (dùng chung `controller_ami_id`) |
+| `TF_VAR_JENKINS_INSTANCE_TYPE` *(tùy chọn)* | `m7i-flex.large` |
+| `TF_VAR_JENKINS_KEY_NAME` *(tùy chọn)* | `keypair-ci-cd-instance` |
+| `TF_VAR_JENKINS_VOLUME_SIZE` *(tùy chọn)* | `50` |
+| `TF_VAR_JENKINS_SSH_CIDR` *(tùy chọn)* | `0.0.0.0/0` |
+| `TF_VAR_JENKINS_UI_CIDR` *(tùy chọn)* | `0.0.0.0/0` |
+| `TF_VAR_JENKINS_UI_PORT` *(tùy chọn)* | `8080` |
+| `TF_VAR_SONARQUBE_UI_CIDR` *(tùy chọn)* | `0.0.0.0/0` |
+| `TF_VAR_SONARQUBE_UI_PORT` *(tùy chọn)* | `9000` |
 
 > `TF_VAR_aws_region` được workflow gán tự động từ secret `AWS_REGION`.
 > `worker_ingress_rules` không truyền qua secret (mặc định `[]`); nếu cần thì
