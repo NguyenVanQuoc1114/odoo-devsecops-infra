@@ -11,14 +11,14 @@ variable "project_name" {
 }
 
 variable "domain_name" {
-  description = "Tên miền gốc cho Route 53 Public Hosted Zone (ví dụ: example.com)"
+  description = "Tên miền cho Route 53 Public Hosted Zone (ví dụ: nt548.group14.shop)"
   type        = string
 }
 
 variable "k8s_subdomain" {
-  description = "Subdomain cấp 3 cho bản ghi A trỏ về EC2 Controller (mặc định: k8s -> k8s.<domain_name>)"
+  description = "Subdomain cho bản ghi A trỏ về EC2 Controller (mặc định: main -> main.<domain_name>)"
   type        = string
-  default     = "k8s"
+  default     = "main"
 }
 
 variable "controller_tag_name" {
@@ -40,7 +40,7 @@ variable "enable_controller_eip" {
 }
 
 variable "cname_subdomains" {
-  description = "Danh sách các subdomain cấp 4 (CNAME) trỏ về k8s.<domain_name>"
+  description = "Danh sách các subdomain CNAME (<service>.<domain_name>) trỏ về main.<domain_name>"
   type        = list(string)
   default = [
     "odoo",

@@ -44,7 +44,7 @@ env:
   TF_VAR_aws_region: ${{ secrets.AWS_REGION || 'ap-southeast-2' }}
   TF_VAR_project_name: ${{ secrets.TF_VAR_PROJECT_NAME || 'odoo-devsecops-g14' }}
   TF_VAR_domain_name: ${{ secrets.TF_VAR_ROUTE53_DOMAIN_NAME }}
-  TF_VAR_k8s_subdomain: ${{ secrets.TF_VAR_ROUTE53_K8S_SUBDOMAIN || 'k8s' }}
+  TF_VAR_k8s_subdomain: ${{ secrets.TF_VAR_ROUTE53_K8S_SUBDOMAIN || 'main' }}
   TF_VAR_controller_tag_name: ${{ secrets.TF_VAR_ROUTE53_CONTROLLER_TAG_NAME || 'odoo-devsecops-g14-controller' }}
   TF_VAR_controller_public_ip: ${{ secrets.TF_VAR_ROUTE53_CONTROLLER_PUBLIC_IP || '' }}
   TF_VAR_enable_controller_eip: ${{ secrets.TF_VAR_ROUTE53_ENABLE_EIP || 'false' }}

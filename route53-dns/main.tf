@@ -63,7 +63,7 @@ resource "aws_route53_record" "service_cnames" {
   for_each = toset(var.cname_subdomains)
 
   zone_id = aws_route53_zone.main.zone_id
-  name    = "${each.key}.${local.k8s_fqdn}"
+  name    = "${each.key}.${var.domain_name}"
   type    = "CNAME"
   ttl     = var.record_ttl
   records = [aws_route53_record.k8s_a.fqdn]
