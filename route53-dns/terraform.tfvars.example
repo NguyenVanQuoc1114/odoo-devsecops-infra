@@ -1,0 +1,22 @@
+aws_region          = "ap-southeast-2"
+project_name        = "odoo-devsecops-g14"
+domain_name         = "example.com"
+k8s_subdomain       = "k8s"
+controller_tag_name = "odoo-devsecops-g14-controller"
+
+# Để trống để tự động lookup Public IP của EC2 Controller đang running
+controller_public_ip = ""
+
+# Bật true nếu muốn cấp phát & gắn Elastic IP tĩnh cho Controller (tránh đổi IP khi Stop/Start)
+enable_controller_eip = false
+
+# 5 bản ghi CNAME cấp 4 trỏ về k8s.<domain_name>
+cname_subdomains = [
+  "odoo",
+  "argocd",
+  "grafana",
+  "prometheus",
+  "alertmanager",
+]
+
+record_ttl = 300

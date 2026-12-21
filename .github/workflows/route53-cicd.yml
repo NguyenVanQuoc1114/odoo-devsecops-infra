@@ -1,0 +1,123 @@
+name: Route 53 DNS CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'route53-dns/**'
+      - '.github/workflows/route53-cicd.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'route53-dns/**'
+      - '.github/workflows/route53-cicd.yml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Chọn hành động (plan để kiểm tra, apply để áp dụng/cập nhật IP mới)'
+        required: true
+        default: 'plan'
+        type: choice
+        options:
+          - plan
+          - apply
+
+permissions:
+  contents: read
+
+concurrency:
+  group: route53-dns-main
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_VERSION: '1.10.5'
+
+  # AWS credentials (dùng lại secrets sẵn có của repo)
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  AWS_REGION: ${{ secrets.AWS_REGION || 'ap-southeast-2' }}
+
+  # Route 53 Terraform variables
+  TF_VAR_aws_region: ${{ secrets.AWS_REGION || 'ap-southeast-2' }}
+  TF_VAR_project_name: ${{ secrets.TF_VAR_PROJECT_NAME || 'odoo-devsecops-g14' }}
+  TF_VAR_domain_name: ${{ secrets.TF_VAR_ROUTE53_DOMAIN_NAME }}
+  TF_VAR_k8s_subdomain: ${{ secrets.TF_VAR_ROUTE53_K8S_SUBDOMAIN || 'k8s' }}
+  TF_VAR_controller_tag_name: ${{ secrets.TF_VAR_ROUTE53_CONTROLLER_TAG_NAME || 'odoo-devsecops-g14-controller' }}
+  TF_VAR_controller_public_ip: ${{ secrets.TF_VAR_ROUTE53_CONTROLLER_PUBLIC_IP || '' }}
+  TF_VAR_enable_controller_eip: ${{ secrets.TF_VAR_ROUTE53_ENABLE_EIP || 'false' }}
+  TF_VAR_record_ttl: ${{ secrets.TF_VAR_ROUTE53_RECORD_TTL || '300' }}
+
+jobs:
+  route53:
+    name: Format, Validate, Security Scan, Plan, Apply
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: route53-dns
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Check Required Secrets
+        run: |
+          if [ -z "${TF_VAR_domain_name}" ]; then
+            echo "::error::Thiếu GitHub Secret TF_VAR_ROUTE53_DOMAIN_NAME. Vui lòng khai báo trong Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate -no-color
+
+      - name: Checkov Security Scan
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: route53-dns
+          soft_fail: true
+
+      - name: Terraform Plan
+        run: |
+          terraform plan -no-color -input=false -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Upload Plan Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: route53-tfplan
+          path: |
+            route53-dns/tfplan
+            route53-dns/plan.txt
+          if-no-files-found: error
+
+      - name: Terraform Apply
+        if: >-
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'apply')
+        run: terraform apply -auto-approve -input=false tfplan
+
+      - name: Publish Outputs to Job Summary
+        if: >-
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'apply')
+        run: |
+          {
+            echo "## Route 53 DNS Outputs"
+            echo '```text'
+            terraform output -no-color
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
