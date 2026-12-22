@@ -63,7 +63,7 @@ variable "controller_volume_size" {
 variable "worker_volume_size" {
   description = "Dung lượng root EBS volume cho mỗi Worker (GiB)"
   type        = number
-  default     = 75
+  default     = 100
 }
 
 variable "worker_count" {
