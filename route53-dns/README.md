@@ -8,13 +8,13 @@ State được lưu riêng trên S3 backend tại key `route53-dns/terraform.tfs
 
 | Loại | Tên bản ghi | Giá trị trỏ tới | Mục đích |
 | :--- | :--- | :--- | :--- |
-| **Hosted Zone** | `<domain_name>` | 4 AWS Name Servers (`output name_servers`) | Quản lý DNS công khai |
-| **A** (3 cấp) | `k8s.<domain_name>` | Public IP hiện tại của EC2 Controller (hoặc EIP nếu bật) | Điểm vào chính của cụm RKE2 |
-| **CNAME** (4 cấp) | `odoo.k8s.<domain_name>` | `k8s.<domain_name>` | Ứng dụng Odoo ERP |
-| **CNAME** (4 cấp) | `argocd.k8s.<domain_name>` | `k8s.<domain_name>` | ArgoCD |
-| **CNAME** (4 cấp) | `grafana.k8s.<domain_name>` | `k8s.<domain_name>` | Grafana Dashboard |
-| **CNAME** (4 cấp) | `prometheus.k8s.<domain_name>` | `k8s.<domain_name>` | Prometheus |
-| **CNAME** (4 cấp) | `alertmanager.k8s.<domain_name>` | `k8s.<domain_name>` | Alertmanager |
+| **Hosted Zone** | `nt548.group14.shop` | 4 AWS Name Servers (`output name_servers`) | Quản lý DNS công khai |
+| **A** | `main.nt548.group14.shop` | Public IP hiện tại của EC2 Controller (hoặc EIP nếu bật) | Điểm vào chính của cụm RKE2 |
+| **CNAME** | `odoo.nt548.group14.shop` | `main.nt548.group14.shop` | Ứng dụng Odoo ERP |
+| **CNAME** | `argocd.nt548.group14.shop` | `main.nt548.group14.shop` | ArgoCD |
+| **CNAME** | `grafana.nt548.group14.shop` | `main.nt548.group14.shop` | Grafana Dashboard |
+| **CNAME** | `prometheus.nt548.group14.shop` | `main.nt548.group14.shop` | Prometheus |
+| **CNAME** | `alertmanager.nt548.group14.shop` | `main.nt548.group14.shop` | Alertmanager |
 
 ## Cách sử dụng
 
@@ -77,8 +77,8 @@ Trong **Settings → Secrets and variables → Actions** của repository:
 | Secret | Bắt buộc | Mặc định | Mô tả |
 | :--- | :---: | :---: | :--- |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Có | — | Dùng lại từ workflow `terraform-cicd.yml` |
-| `TF_VAR_ROUTE53_DOMAIN_NAME` | **Có** | — | Tên miền gốc (ví dụ: `odoo-app.com`) |
-| `TF_VAR_ROUTE53_K8S_SUBDOMAIN` | Không | `k8s` | Subdomain cấp 3 cho bản ghi `A` |
+| `TF_VAR_ROUTE53_DOMAIN_NAME` | **Có** | — | Tên miền Hosted Zone (ví dụ: `nt548.group14.shop`) |
+| `TF_VAR_ROUTE53_K8S_SUBDOMAIN` | Không | `main` | Subdomain cho bản ghi `A` (`main.<domain_name>`) |
 | `TF_VAR_ROUTE53_CONTROLLER_TAG_NAME` | Không | `odoo-devsecops-g14-controller` | Tag `Name` của EC2 Controller |
 | `TF_VAR_ROUTE53_CONTROLLER_PUBLIC_IP` | Không | `""` | Override IP thủ công (để trống = tự lookup) |
 | `TF_VAR_ROUTE53_ENABLE_EIP` | Không | `false` | Đặt `true` để gắn Elastic IP tĩnh cho Controller |
