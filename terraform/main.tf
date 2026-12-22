@@ -51,7 +51,8 @@ module "ec2" {
   ami_id        = var.controller_ami_id
   instance_type = var.controller_instance_type
   key_name      = var.controller_key_name
-  volume_size   = var.controller_volume_size
+  controller_volume_size = var.controller_volume_size
+  worker_volume_size     = var.worker_volume_size
 
   worker_count     = var.worker_count
   worker_subnet_id = module.vpc.private_subnet_id

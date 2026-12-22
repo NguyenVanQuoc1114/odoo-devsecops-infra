@@ -29,8 +29,13 @@ variable "key_name" {
   type        = string
 }
 
-variable "volume_size" {
-  description = "Dung lượng EBS root volume (GiB)"
+variable "controller_volume_size" {
+  description = "Dung lượng EBS root volume cho Controller (GiB)"
+  type        = number
+}
+
+variable "worker_volume_size" {
+  description = "Dung lượng EBS root volume cho mỗi Worker (GiB)"
   type        = number
 }
 
