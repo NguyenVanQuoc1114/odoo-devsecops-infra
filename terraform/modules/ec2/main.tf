@@ -12,7 +12,7 @@ resource "aws_instance" "controller" {
   EOT
 
   root_block_device {
-    volume_size           = var.volume_size
+    volume_size           = var.controller_volume_size
     volume_type           = "gp3"
     delete_on_termination = true
     encrypted             = true
@@ -46,7 +46,7 @@ resource "aws_instance" "worker" {
   EOT
 
   root_block_device {
-    volume_size           = var.volume_size
+    volume_size           = var.worker_volume_size
     volume_type           = "gp3"
     delete_on_termination = true
     encrypted             = true

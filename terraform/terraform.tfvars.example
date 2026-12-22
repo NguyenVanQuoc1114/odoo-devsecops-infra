@@ -6,14 +6,15 @@ private_subnet_cidr = "10.0.114.0/24"
 availability_zone   = "ap-southeast-2a"
 enable_default_sg   = true
 
-# Controller (Worker dùng chung AMI / instance type / key pair / volume size)
+# Controller (Worker dùng chung AMI / instance type / key pair)
 controller_ami_id        = "ami-053ba1bd74519b67b"
 controller_instance_type = "m7i-flex.large"
 controller_key_name      = "keypair-rke2-cluster"
 controller_volume_size   = 50
 
 # Worker nodes
-worker_count     = 2
+worker_count       = 2
+worker_volume_size = 100
 enable_worker_sg = true
 
 # Squid proxy: Worker -> Controller

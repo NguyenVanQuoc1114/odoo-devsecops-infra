@@ -29,9 +29,10 @@ Internet Gateway (IGW)
 - **Private Subnet (`10.0.114.0/24`):** gắn Private Route Table (không route ra
   Internet, không NAT Gateway), chứa các node **Worker**, không gán Public IP.
   Traffic outbound của Worker dự kiến đi qua **Squid proxy** trên Controller.
-- **EC2:** Controller và Worker dùng chung cấu hình `m7i-flex.large`, Ubuntu,
-  root EBS `gp3` 50 GiB và **encrypted**. Hostname được đặt tự động lúc boot
-  bằng `user_data` (`hostnamectl set-hostname`).
+- **EC2:** Controller và Worker dùng chung cấu hình `m7i-flex.large`, Ubuntu
+  và root EBS `gp3` được **encrypted**. Controller dùng 50 GiB; mỗi Worker dùng
+  75 GiB. Hostname được đặt tự động lúc boot bằng `user_data`
+  (`hostnamectl set-hostname`).
 
 ### Thành phần
 
@@ -43,7 +44,7 @@ Internet Gateway (IGW)
 | Private Subnet | 1 | `10.0.114.0/24`, `ap-southeast-2a` |
 | Route Table | 2 | Public → IGW; Private → chỉ route nội bộ |
 | EC2 Controller | 1 | `m7i-flex.large`, Public IP, `gp3` 50 GiB |
-| EC2 Worker | `var.worker_count` (mặc định 2) | Private Subnet, không Public IP |
+| EC2 Worker | `var.worker_count` (mặc định 2) | Private Subnet, không Public IP, `gp3` 75 GiB mỗi node |
 | EC2 Jenkins | 1 (`var.enable_jenkins`) | Public Subnet, `m7i-flex.large`, Public IP, `gp3` 50 GiB |
 | Security Group | 4 | `default` (rỗng), `controller-sg`, `worker-sg`, `jenkins-sg` |
 
@@ -168,8 +169,9 @@ Các biến không có default bắt buộc phải khai báo trong `terraform.tf
 | `controller_ami_id` | AMI cho Controller/Worker | `ami-053ba1bd74519b67b` |
 | `controller_instance_type` | Instance type | `m7i-flex.large` |
 | `controller_key_name` | Tên EC2 Key Pair | `keypair-rke2-cluster` |
-| `controller_volume_size` | Root EBS size (GiB) | `50` |
+| `controller_volume_size` | Root EBS size cho Controller (GiB) | `50` |
 | `worker_count` | Số lượng Worker | `2` |
+| `worker_volume_size` | Root EBS size cho mỗi Worker (GiB) | `75` |
 | `enable_worker_sg` | Gắn Worker SG riêng | `true` |
 | `squid_proxy_port` | Cổng Squid trên Controller | `3128` |
 | `enable_squid_proxy_access` | Mở rule Worker → Controller:3128 | `true` |

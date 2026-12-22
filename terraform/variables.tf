@@ -60,6 +60,12 @@ variable "controller_volume_size" {
   type        = number
 }
 
+variable "worker_volume_size" {
+  description = "Dung lượng root EBS volume cho mỗi Worker (GiB)"
+  type        = number
+  default     = 100
+}
+
 variable "worker_count" {
   description = "Số lượng EC2 Worker triển khai trong Private Subnet"
   type        = number
