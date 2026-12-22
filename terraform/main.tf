@@ -48,9 +48,9 @@ module "ec2" {
     module.security_group.controller_sg_id,
     module.vpc.default_security_group_id,
   ]
-  ami_id        = var.controller_ami_id
-  instance_type = var.controller_instance_type
-  key_name      = var.controller_key_name
+  ami_id                 = var.controller_ami_id
+  instance_type          = var.controller_instance_type
+  key_name               = var.controller_key_name
   controller_volume_size = var.controller_volume_size
   worker_volume_size     = var.worker_volume_size
 
