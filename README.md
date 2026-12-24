@@ -1,7 +1,8 @@
 # Odoo DevSecOps Infrastructure (AWS - Terraform)
 
-Hạ tầng AWS cho nền tảng DevSecOps và cụm RKE2 (Odoo ERP) tại region `ap-southeast-2`.
-Toàn bộ mạng, EC2 và Security Group được quản lý bằng Terraform; state lưu trên S3 backend.
+Repository hạ tầng AWS cấp phát VPC, Subnets, Route Tables, Security Groups, EC2 và Route 53 DNS bằng Terraform tại region `ap-southeast-2`; Terraform state được lưu trên S3 backend.
+
+Repository này không chịu trách nhiệm cấu hình OS, cài đặt Squid/RKE2, triển khai Kubernetes, Odoo hay các platform add-ons. Các công việc cấu hình và triển khai nằm ở repository `odoo-devsecops-platform`.
 
 ## Kiến trúc
 
@@ -31,7 +32,7 @@ Internet Gateway (IGW)
   Traffic outbound của Worker dự kiến đi qua **Squid proxy** trên Controller.
 - **EC2:** Controller và Worker dùng chung cấu hình `m7i-flex.large`, Ubuntu
   và root EBS `gp3` được **encrypted**. Controller dùng 50 GiB; mỗi Worker dùng
-  75 GiB. Hostname được đặt tự động lúc boot bằng `user_data`
+  100 GiB. Hostname được đặt tự động lúc boot bằng `user_data`
   (`hostnamectl set-hostname`).
 
 ### Thành phần
@@ -44,7 +45,7 @@ Internet Gateway (IGW)
 | Private Subnet | 1 | `10.0.114.0/24`, `ap-southeast-2a` |
 | Route Table | 2 | Public → IGW; Private → chỉ route nội bộ |
 | EC2 Controller | 1 | `m7i-flex.large`, Public IP, `gp3` 50 GiB |
-| EC2 Worker | `var.worker_count` (mặc định 2) | Private Subnet, không Public IP, `gp3` 75 GiB mỗi node |
+| EC2 Worker | `var.worker_count` (mặc định 2) | Private Subnet, không Public IP, `gp3` 100 GiB mỗi node |
 | EC2 Jenkins | 1 (`var.enable_jenkins`) | Public Subnet, `m7i-flex.large`, Public IP, `gp3` 50 GiB |
 | Security Group | 4 | `default` (rỗng), `controller-sg`, `worker-sg`, `jenkins-sg` |
 
@@ -76,18 +77,24 @@ Thiết kế: **default SG vẫn gắn vào cả 3 node nhưng để rỗng hoà
 │   ├── terraform-cicd.yml      # CI/CD: fmt, init, validate, checkov, plan, apply
 │   └── terraform-destroy.yml   # Destroy thủ công (workflow_dispatch)
 ├── README.md
-└── terraform/
-    ├── backend.tf              # S3 backend (bucket có sẵn, không tạo mới)
+├── terraform/                  # Hạ tầng EC2/VPC/Security Groups
+│   ├── backend.tf              # S3 backend (bucket có sẵn, không tạo mới)
+│   ├── main.tf
+│   ├── providers.tf
+│   ├── variables.tf
+│   ├── terraform.tfvars.example
+│   ├── outputs.tf
+│   └── modules/
+│       ├── vpc/                # VPC, IGW, subnets, default SG rỗng
+│       ├── routetable/         # Public/Private route table + association
+│       ├── security_group/     # Controller SG, Worker SG, rule SSH/Squid
+│       └── ec2/                # 1 Controller + N Worker
+└── route53-dns/                # Hosted Zone và DNS records độc lập
+    ├── backend.tf
     ├── main.tf
     ├── providers.tf
     ├── variables.tf
-    ├── terraform.tfvars.example
-    ├── outputs.tf
-    └── modules/
-        ├── vpc/                # VPC, IGW, subnets, default SG rỗng
-        ├── routetable/         # Public/Private route table + association
-        ├── security_group/     # Controller SG, Worker SG, rule SSH/Squid
-        └── ec2/                # 1 Controller + N Worker
+    └── outputs.tf
 ```
 
 ## How To Use (local)
@@ -173,7 +180,7 @@ Các biến không có default bắt buộc phải khai báo trong `terraform.tf
 | `controller_key_name` | Tên EC2 Key Pair | `keypair-rke2-cluster` |
 | `controller_volume_size` | Root EBS size cho Controller (GiB) | `50` |
 | `worker_count` | Số lượng Worker | `2` |
-| `worker_volume_size` | Root EBS size cho mỗi Worker (GiB) | `75` |
+| `worker_volume_size` | Root EBS size cho mỗi Worker (GiB) | `100` |
 | `enable_worker_sg` | Gắn Worker SG riêng | `true` |
 | `squid_proxy_port` | Cổng Squid trên Controller | `3128` |
 | `enable_squid_proxy_access` | Mở rule Worker → Controller:3128 | `true` |
@@ -264,6 +271,7 @@ và thêm các secret sau:
 | `TF_VAR_CONTROLLER_KEY_NAME` | `keypair-rke2-cluster` |
 | `TF_VAR_CONTROLLER_VOLUME_SIZE` | `50` |
 | `TF_VAR_WORKER_COUNT` | `2` |
+| `TF_VAR_WORKER_VOLUME_SIZE` | `100` |
 | `TF_VAR_ENABLE_WORKER_SG` | `true` |
 | `TF_VAR_SQUID_PROXY_PORT` | `3128` |
 | `TF_VAR_ENABLE_SQUID_PROXY_ACCESS` | `true` |
@@ -290,22 +298,21 @@ và thêm các secret sau:
 - **Bucket và quyền truy cập phải được chuẩn bị trước**; workflow không tạo bucket.
 - IAM credentials dùng trong CI cần quyền đọc/ghi bucket này để đọc và cập nhật state.
 
-## Trạng thái triển khai
+## Phạm vi triển khai của repo infra
 
 - [x] Khởi tạo cấu trúc Terraform (`vpc`, `routetable`, `security_group`, `ec2`)
-- [x] Triển khai VPC, subnets, IGW, route tables (`ap-southeast-2`)
-- [x] Triển khai EC2 **Controller** (public subnet)
-- [x] Triển khai `var.worker_count` EC2 **Worker** (private subnet, không Public IP)
-- [x] Tách Security Group chuyên dụng cho Controller và Worker
-- [x] Default SG gắn vào cả 3 node nhưng để rỗng (không rule)
-- [x] Mở rule Squid `3128` từ Worker SG → Controller SG
-- [x] Tự động đặt hostname qua `user_data` (`hostnamectl set-hostname`)
-- [x] GitHub Actions: CI (fmt/init/validate/checkov/plan) + CD (apply) + destroy thủ công
-- [ ] Ansible: cài đặt và cấu hình **Squid proxy** trên Controller
-- [ ] Ansible: cấu hình proxy cho Worker (apt, Docker, RKE2)
-- [ ] Cài đặt cụm **RKE2** bằng Ansible
-- [ ] Triển khai Odoo và các thành phần DevSecOps
-- [ ] Hardening: siết SSH CIDR, Elastic IP, kiểm tra remote state
+- [x] Cung cấp VPC, public/private subnet, IGW và route tables
+- [x] Cung cấp EC2 **Controller** trong public subnet với Public IP động
+- [x] Cung cấp `var.worker_count` EC2 **Worker** trong private subnet, không Public IP
+- [x] Tách Security Group chuyên dụng cho Controller, Worker và Jenkins
+- [x] Quản lý default Security Group ở trạng thái không ingress/egress
+- [x] Cung cấp rule mạng cho Squid `3128` và các cổng RKE2/Cilium giữa các node
+- [x] Tự động đặt hostname EC2 bằng `user_data`
+- [x] Tách dung lượng root EBS: Controller 50 GiB, mỗi Worker 100 GiB
+- [x] Cấu hình Safety Guard chặn Terraform khi EC2 dự án ở trạng thái non-running
+- [x] Cấp phát Route 53 Hosted Zone và DNS records qua module `route53-dns`
+- [x] Lưu Terraform state trên S3 với lockfile
+- [x] GitHub Actions: CI (fmt/init/validate/checkov/plan), CD (apply) và destroy thủ công
 
 ## Ghi chú
 
