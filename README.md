@@ -120,6 +120,8 @@ terraform plan
 terraform apply
 ```
 
+> **Safety Guard:** Terraform kiểm tra EC2 có `Name` bắt đầu bằng `project_name` trước khi lập kế hoạch. Nếu còn máy chủ không ở trạng thái `running`, `plan`/`apply` sẽ bị chặn; chỉ tiếp tục khi chưa có EC2 dự án hoặc tất cả đều đang chạy.
+
 ### 4. Xem output
 
 ```bash
