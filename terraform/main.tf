@@ -1,3 +1,24 @@
+data "aws_instances" "non_running_project_instances" {
+  filter {
+    name   = "tag:Name"
+    values = ["${var.project_name}-*"]
+  }
+
+  filter {
+    name   = "instance-state-name"
+    values = ["pending", "stopping", "stopped", "shutting-down"]
+  }
+}
+
+resource "null_resource" "require_instances_running" {
+  lifecycle {
+    precondition {
+      condition     = length(data.aws_instances.non_running_project_instances.ids) == 0
+      error_message = "Phát hiện máy chủ EC2 của dự án đang ở trạng thái stopped/non-running. Vui lòng khởi động (Start) toàn bộ máy chủ EC2 lên trạng thái running trước khi chạy terraform plan/apply."
+    }
+  }
+}
+
 module "vpc" {
   source = "./modules/vpc"
 
