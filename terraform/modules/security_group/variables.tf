@@ -55,39 +55,3 @@ variable "worker_ingress_rules" {
   }))
   default = []
 }
-
-variable "enable_jenkins_sg" {
-  description = "Bật/tắt Security Group chuyên dụng cho Jenkins"
-  type        = bool
-  default     = true
-}
-
-variable "jenkins_ssh_cidr" {
-  description = "CIDR được phép SSH (TCP 22) vào Jenkins"
-  type        = string
-  default     = "0.0.0.0/0"
-}
-
-variable "jenkins_ui_cidr" {
-  description = "CIDR được phép truy cập Jenkins Web UI"
-  type        = string
-  default     = "0.0.0.0/0"
-}
-
-variable "jenkins_ui_port" {
-  description = "Cổng Jenkins Web UI (mặc định 8080)"
-  type        = number
-  default     = 8080
-}
-
-variable "sonarqube_ui_cidr" {
-  description = "CIDR được phép truy cập SonarQube Web UI"
-  type        = string
-  default     = "0.0.0.0/0"
-}
-
-variable "sonarqube_ui_port" {
-  description = "Cổng SonarQube Web UI (mặc định 9000)"
-  type        = number
-  default     = 9000
-}
