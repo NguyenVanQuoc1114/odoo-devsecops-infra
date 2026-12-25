@@ -47,18 +47,6 @@ env:
   TF_VAR_squid_proxy_port: ${{ secrets.TF_VAR_SQUID_PROXY_PORT }}
   TF_VAR_enable_squid_proxy_access: ${{ secrets.TF_VAR_ENABLE_SQUID_PROXY_ACCESS }}
 
-  # Jenkins & SonarQube EC2 (có fallback mặc định nếu chưa khai báo GitHub Secrets)
-  TF_VAR_enable_jenkins: ${{ secrets.TF_VAR_ENABLE_JENKINS || 'true' }}
-  TF_VAR_jenkins_ami_id: ${{ secrets.TF_VAR_JENKINS_AMI_ID || '' }}
-  TF_VAR_jenkins_instance_type: ${{ secrets.TF_VAR_JENKINS_INSTANCE_TYPE || 'm7i-flex.large' }}
-  TF_VAR_jenkins_key_name: ${{ secrets.TF_VAR_JENKINS_KEY_NAME }}
-  TF_VAR_jenkins_volume_size: ${{ secrets.TF_VAR_JENKINS_VOLUME_SIZE || '50' }}
-  TF_VAR_jenkins_ssh_cidr: ${{ secrets.TF_VAR_JENKINS_SSH_CIDR || '0.0.0.0/0' }}
-  TF_VAR_jenkins_ui_cidr: ${{ secrets.TF_VAR_JENKINS_UI_CIDR || '0.0.0.0/0' }}
-  TF_VAR_jenkins_ui_port: ${{ secrets.TF_VAR_JENKINS_UI_PORT || '8080' }}
-  TF_VAR_sonarqube_ui_cidr: ${{ secrets.TF_VAR_SONARQUBE_UI_CIDR || '0.0.0.0/0' }}
-  TF_VAR_sonarqube_ui_port: ${{ secrets.TF_VAR_SONARQUBE_UI_PORT || '9000' }}
-
 jobs:
   terraform:
     name: Format, Validate, Security Scan, Plan, Apply

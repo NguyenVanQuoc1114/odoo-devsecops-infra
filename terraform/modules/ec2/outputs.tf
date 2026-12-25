@@ -22,18 +22,3 @@ output "worker_private_ips" {
   description = "Danh sách Private IP của các Worker"
   value       = aws_instance.worker[*].private_ip
 }
-
-output "jenkins_instance_id" {
-  description = "Instance ID của EC2 Jenkins"
-  value       = try(aws_instance.jenkins[0].id, null)
-}
-
-output "jenkins_private_ip" {
-  description = "Private IP của EC2 Jenkins"
-  value       = try(aws_instance.jenkins[0].private_ip, null)
-}
-
-output "jenkins_public_ip" {
-  description = "Public IP của EC2 Jenkins"
-  value       = try(aws_instance.jenkins[0].public_ip, null)
-}
