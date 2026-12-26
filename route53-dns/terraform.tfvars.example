@@ -10,13 +10,14 @@ controller_public_ip = ""
 # Bật true nếu muốn cấp phát & gắn Elastic IP tĩnh cho Controller (tránh đổi IP khi Stop/Start)
 enable_controller_eip = false
 
-# 5 bản ghi CNAME (<dich-vu>.nt548.group14.shop) trỏ về main.nt548.group14.shop
+# 6 bản ghi CNAME (<dich-vu>.nt548.group14.shop) trỏ về main.nt548.group14.shop
 cname_subdomains = [
   "odoo",
   "argocd",
   "grafana",
   "prometheus",
   "alertmanager",
+  "jenkins",
 ]
 
 record_ttl = 300

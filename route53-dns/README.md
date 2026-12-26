@@ -15,6 +15,7 @@ State được lưu riêng trên S3 backend tại key `route53-dns/terraform.tfs
 | **CNAME** | `grafana.nt548.group14.shop` | `main.nt548.group14.shop` | Grafana Dashboard |
 | **CNAME** | `prometheus.nt548.group14.shop` | `main.nt548.group14.shop` | Prometheus |
 | **CNAME** | `alertmanager.nt548.group14.shop` | `main.nt548.group14.shop` | Alertmanager |
+| **CNAME** | `jenkins.nt548.group14.shop` | `main.nt548.group14.shop` | Jenkins CI/CD |
 
 ## Cách sử dụng
 

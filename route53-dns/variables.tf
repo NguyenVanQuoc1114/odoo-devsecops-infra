@@ -48,6 +48,7 @@ variable "cname_subdomains" {
     "grafana",
     "prometheus",
     "alertmanager",
+    "jenkins",
   ]
 }
 
